@@ -1,0 +1,12 @@
+{
+  "name": "tab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter tab-client build && pnpm --filter web dev",
+    "build": "pnpm --filter tab-client build && pnpm --filter web build",
+    "test": "cargo test",
+    "demo": "./scripts/demo.sh"
+  },
+  "packageManager": "pnpm@10.33.2"
+}

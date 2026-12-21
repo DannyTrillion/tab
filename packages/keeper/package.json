@@ -1,0 +1,12 @@
+{
+  "name": "tab-keeper",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Collects due Tab subscriptions for a merchant. Run it as a cron job or a long-lived process.",
+  "bin": { "tab-keeper": "./keeper.mjs" },
+  "scripts": { "start": "node keeper.mjs" },
+  "dependencies": {
+    "tab-client": "workspace:*"
+  }
+}
