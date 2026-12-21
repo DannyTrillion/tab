@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+/* ───────────────────────────── Tab · Graphite ──────────────────────────────
+   Liquid glass on a moving graphite field. One accent, acid lime, for money and
+   for the thing you can act on. Coral appears only when the contract refuses.  */
+
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* names kept from the previous theme so every page maps across */
+  --color-paper: #0a0b0d;
+  --color-paper-2: #111215;
+  --color-sheet: #15171b;
+  --color-ink: #eef0f2;
+  --color-ink-2: #b4b8bf;
+  --color-mute: #7d828b;
+  --color-faint: #4c5058;
+  --color-rule: #23262b;
+  --color-rule-2: #33373e;
+  --color-signal: #c8ff3d;
+  --color-signal-ink: #ff6f5e;
+  --color-signal-wash: #c8ff3d22;
+  --color-lime: #c8ff3d;
+  --color-lime-2: #a6e01a;
+  --color-coral: #ff6f5e;
+
+  --animate-marquee: marquee 60s linear infinite;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+}
+
+html {
+  background: var(--color-paper);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+body {
+  @apply font-sans text-ink antialiased;
+  font-size: 15px;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+::selection { background: #c8ff3d; color: #0a0b0d; }
+
+/* ── Type ─────────────────────────────────────────────────────────────── */
+.display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+/* ── Surfaces ─────────────────────────────────────────────────────────── */
+/* Ledger leader: label ........ value */
+@utility leader {
+  @apply flex items-baseline gap-2;
+  &::after { content: ""; order: 1; flex: 1; border-bottom: 1px dotted var(--color-rule-2); transform: translateY(-3px); }
+  & > :last-child { order: 2; }
+}
+
+/* ── Controls ─────────────────────────────────────────────────────────── */
+@utility btn {
+  @apply relative inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-medium whitespace-nowrap
+    transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-40 active:translate-y-px
+    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal;
+}
+@utility btn-ink {
+  @apply btn bg-lime text-paper hover:bg-[#d6ff6a];
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 -1px 0 rgb(0 0 0 / 0.15) inset, 0 10px 30px -12px rgb(200 255 61 / 0.45);
+}
+@utility btn-line {
+  @apply btn border border-white/12 bg-white/[0.04] text-ink backdrop-blur-xl hover:border-white/25 hover:bg-white/[0.08];
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.1) inset;
+}
+@utility btn-signal {
+  @apply btn border border-coral/40 bg-transparent text-coral hover:border-coral hover:bg-coral/10;
+}
+@utility input {
+  @apply w-full rounded-[12px] border border-rule bg-paper-2 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-faint
+    outline-none transition focus:border-ink;
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.06) 50%, transparent 100%);
+  background-size: 200% 100%;
+  @apply animate-shimmer;
+}
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+input[type="range"] { accent-color: var(--color-lime); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* Big figures stay in the display face even when they count up. */
+.display .num,
+.display.num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Liquid glass ─────────────────────────────────────────────────────────
+   .glass is the frosted fallback everywhere; <Glass> adds real refraction
+   (an SVG displacement map in backdrop-filter) where the browser supports it. */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.025));
+  -webkit-backdrop-filter: blur(22px) saturate(170%) brightness(1.05);
+  backdrop-filter: blur(22px) saturate(170%) brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(255 255 255 / 0.04),
+    inset 0 0 22px rgb(255 255 255 / 0.03),
+    0 30px 60px -30px rgb(0 0 0 / 0.75),
+    0 2px 6px rgb(0 0 0 / 0.25);
+}
+/* The rim: a thin edge that catches light from the top-left and the pointer. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background:
+    radial-gradient(240px circle at var(--mx, 20%) var(--my, 0%), rgb(255 255 255 / 0.55), transparent 60%),
+    linear-gradient(150deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.05) 35%, rgb(255 255 255 / 0.02) 65%, rgb(255 255 255 / 0.18));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 1;
+}
+/* A soft specular sheen that follows the pointer across the surface. */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx, 30%) var(--my, -20%), rgb(255 255 255 / 0.07), transparent 55%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Liquid in the cap tube: a slow travelling sheen. */
+.liquid-sheen {
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.35) 45%, transparent 60%);
+  background-size: 260% 100%;
+  animation: sheen 3.6s ease-in-out infinite;
+  mix-blend-mode: soft-light;
+}
+@keyframes sheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+
+/* A glass slider with a lime bead. */
+.glass-range { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; }
+.glass-range::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 999px; background: rgb(0 0 0 / 0.4);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.glass-range::-moz-range-track { height: 8px; border-radius: 999px; background: rgb(0 0 0 / 0.4); }
+.glass-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #f1ffc4, #c8ff3d 45%, #94c812);
+  box-shadow: 0 0 0 4px rgb(200 255 61 / 0.15), 0 6px 16px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.7);
+  cursor: grab;
+}
+.glass-range::-moz-range-thumb {
+  width: 26px; height: 26px; border: 0; border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #f1ffc4, #c8ff3d 45%, #94c812);
+}
+
+/* The hero marquee: two identical rows, shifted by one row plus the gap between them. */
+@keyframes marquee {
+  to { transform: translateX(calc(-50% - 6px)); }
+}
