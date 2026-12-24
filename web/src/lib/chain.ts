@@ -178,9 +178,19 @@ export async function isFunded(address: string): Promise<boolean> {
   }
 }
 
-export async function fund(address: string): Promise<void> {
-  const r = await fetch(`${FRIENDBOT}?addr=${encodeURIComponent(address)}`);
-  if (!r.ok && !(await isFunded(address))) throw new Error("Friendbot couldn't fund this account. Try again in a minute.");
+const funding = new Map<string, Promise<void>>();
+
+/** Fund a new account with friendbot. Concurrent calls share one request, and funded accounts are skipped. */
+export function fund(address: string): Promise<void> {
+  const running = funding.get(address);
+  if (running) return running;
+  const p = (async () => {
+    if (await isFunded(address)) return;
+    const r = await fetch(`${FRIENDBOT}?addr=${encodeURIComponent(address)}`);
+    if (!r.ok && !(await isFunded(address))) throw new Error("Friendbot couldn't fund this account. Try again in a minute.");
+  })().finally(() => funding.delete(address));
+  funding.set(address, p);
+  return p;
 }
 
 export type FaucetResult = { via: "friendbot" | "top-up"; hash?: string };

@@ -17,7 +17,8 @@ const browser = await chromium.launch({ headless, channel }).catch(() => chromiu
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+// Keep the failing URL with the message: "Failed to load resource" alone doesn't say which request it was.
+page.on("console", (m) => m.type() === "error" && errors.push(`${m.text()} ${m.location()?.url ?? ""}`.trim()));
 
 const step = (s) => console.log(`\n▶ ${s}`);
 const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
