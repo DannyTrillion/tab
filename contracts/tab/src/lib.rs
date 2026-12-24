@@ -199,7 +199,14 @@ impl Tab {
         save(&env, &Key::Plan(id), &plan);
         push_index(&env, Key::MerchantPlans(merchant.clone()), id);
 
-        PlanCreated { plan_id: id, merchant, token, amount, period }.publish(&env);
+        PlanCreated {
+            plan_id: id,
+            merchant,
+            token,
+            amount,
+            period,
+        }
+        .publish(&env);
         id
     }
 
@@ -260,7 +267,13 @@ impl Tab {
         plan.subscribers += 1;
         push_index(&env, Key::SubscriberSubs(subscriber.clone()), id);
 
-        Subscribed { sub_id: id, plan_id, subscriber, max_periods }.publish(&env);
+        Subscribed {
+            sub_id: id,
+            plan_id,
+            subscriber,
+            max_periods,
+        }
+        .publish(&env);
 
         if plan.trial == 0 {
             charge(&env, &mut plan, &mut sub, now);
@@ -290,7 +303,11 @@ impl Tab {
             let me = env.current_contract_address();
             let tok = token::Client::new(&env, &plan.token);
             let current = tok.allowance(&sub.subscriber, &me);
-            let left = if current > unused { current - unused } else { 0 };
+            let left = if current > unused {
+                current - unused
+            } else {
+                0
+            };
             tok.approve(&sub.subscriber, &me, &left, &allowance_expiry(&env));
         }
 
@@ -385,7 +402,12 @@ impl Tab {
 /// billing) any periods that were missed.
 fn charge(env: &Env, plan: &mut Plan, sub: &mut Subscription, now: u64) {
     let me = env.current_contract_address();
-    token::Client::new(env, &plan.token).transfer_from(&me, &sub.subscriber, &plan.merchant, &plan.amount);
+    token::Client::new(env, &plan.token).transfer_from(
+        &me,
+        &sub.subscriber,
+        &plan.merchant,
+        &plan.amount,
+    );
 
     sub.periods_paid += 1;
     sub.total_paid += plan.amount;
@@ -446,7 +468,10 @@ fn load_sub(env: &Env, id: u64) -> Subscription {
 }
 
 fn read_index(env: &Env, key: Key) -> Vec<u64> {
-    env.storage().persistent().get(&key).unwrap_or_else(|| Vec::new(env))
+    env.storage()
+        .persistent()
+        .get(&key)
+        .unwrap_or_else(|| Vec::new(env))
 }
 
 fn push_index(env: &Env, key: Key, id: u64) {
