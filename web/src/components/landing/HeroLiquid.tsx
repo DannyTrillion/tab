@@ -14,7 +14,8 @@ import { Mark, Tube } from "../kit";
  *
  * The story (one plan throughout: Darkroom Pro, 12 XLM a month, at most 6 payments = 72 XLM):
  *   1 you choose the cap · 2 you subscribe, the money stays with you · 3 the merchant collects
- *   monthly · 4 an early charge is refused · 5 at the cap it stops · close: a padlock.
+ *   monthly · 4 an early charge is refused · 5 at the cap it stops · 6 want to sell? the merchant
+ *   publishes a plan · close: a padlock.
  * The clock starts at the padlock, so the story opens and closes on it.
  *
  * Desktop only (Home mounts it from 1024px). Without WebGL2 the screens still play, only the
@@ -23,7 +24,7 @@ import { Mark, Tube } from "../kit";
 
 const W = 540;
 const H = 620;
-const LOOP = 30;
+const LOOP = 39.5;
 
 // ── the script ───────────────────────────────────────────────────────────────
 const PLAN = "Darkroom Pro";
@@ -38,18 +39,25 @@ const T = {
   press: 5.0,
   subToast: 5.3, // simulate → sign → submit → confirmed
   subscribed: 6.75,
-  morph1: 8.9, // checkout card → liquid → my tab card
+  morph1: 8.3, // checkout card melts back into a blob, which forms up into the my tab card
   tabIn: 9.8,
   charges: [11.4, 13.8], // the merchant collects (with the toast)
   early: 16.6, // collect again too early: refused
   fast: [20.8, 21.4, 22.0], // the remaining months, quicker
   completed: 22.5,
   late: 23.0, // collect after the cap: refused
-  melt: 25.1, // everything melts into a padlock
-  headline: 27.0,
-  outro: 29.2,
+  sell: 25.1, // the tab card melts back; the blob asks "Want to sell?", then forms the New plan form
+  ask: 26.5, // the question forms out of the blob…
+  unask: 28.4, // …and melts back into it
+  sellForm: 29.3, // the New plan form grows out of the blob
+  sellIn: 30.4,
+  type: 30.5, // the plan name types itself in
+  publish: 32.2,
+  melt: 34.6, // everything melts into a padlock
+  headline: 36.5,
+  outro: 38.7,
 };
-const START = 27.4; // first frame on load: the padlock, already formed
+const START = 36.9; // first frame on load: the padlock, already formed
 const HIT = 0.75; // a refused drop meets the card this long after the attempt starts
 
 type Stage = "simulate" | "sign" | "submit" | "done" | "error";
@@ -64,9 +72,10 @@ const stageAt = (u: number): Stage => (u < 0.35 ? "simulate" : u < 0.7 ? "sign" 
 const CAPTIONS: { at: number; n: number; title: string; sub: string }[] = [
   { at: 1.3, n: 1, title: "You set the limit.", sub: "Choose the most this subscription can ever take." },
   { at: 6.0, n: 2, title: "Your XLM stays in your wallet.", sub: "The merchant only gets permission for 72 XLM." },
-  { at: 10.6, n: 3, title: "The merchant collects once a month.", sub: "Automatically, with nothing for you to do." },
+  { at: 10.9, n: 3, title: "The merchant collects once a month.", sub: "Automatically, with nothing for you to do." },
   { at: 16.6, n: 4, title: "Too early? Refused.", sub: "The contract itself rejects early and extra charges." },
   { at: 20.6, n: 5, title: "72 XLM, then it stops.", sub: "No surprise renewals, no extra charges." },
+  { at: 29.5, n: 6, title: "Want to sell?", sub: "Publish a plan with one signature, then collect each month." },
 ];
 
 type Snap = {
@@ -84,6 +93,12 @@ type Snap = {
   flag: boolean;
   caption: number;
   toast: { key: string; title: string; stage: Stage; detail?: string } | null;
+  sell: boolean;
+  name: string;
+  price: string;
+  monthly: boolean;
+  sellPressed: boolean;
+  publishing: boolean;
   headline: boolean;
 };
 
@@ -106,13 +121,14 @@ function snap(t: number): Snap {
     toast = t < T.late + HIT
       ? { key: "late", title: `Collect tab #${TAB_ID} · ${PRICE} XLM`, stage: "simulate" }
       : { key: "late", title: `Collect tab #${TAB_ID} · ${PRICE} XLM`, stage: "error", detail: "This subscription is no longer active." };
+  if (t >= T.publish + 0.1 && t < T.melt) toast = { key: "pub", title: `Publish "${PLAN}"`, stage: stageAt(t - T.publish - 0.1) };
 
   const due = T.charges.some((c) => t >= c - 0.7 && t < c + 0.75);
   let caption = -1;
   CAPTIONS.forEach((c, i) => {
     if (t >= c.at) caption = i;
   });
-  if (t >= T.melt + 0.3) caption = -1;
+  if (t >= T.melt + 0.3 || (t >= T.sell + 0.5 && t < 29.5)) caption = -1; // the liquid asks beat 6 itself
 
   return {
     cap: t < T.capTo6 ? 3 : 6,
@@ -120,7 +136,7 @@ function snap(t: number): Snap {
     done: t >= T.subscribed && t < T.tabIn,
     pressed: t >= T.press && t < T.press + 0.22,
     signing: t >= T.press + 0.2 && t < T.subscribed,
-    tab: t >= 10.75 && t < T.melt,
+    tab: t >= 11.1 && t < T.sell,
     paid,
     received,
     due,
@@ -129,6 +145,12 @@ function snap(t: number): Snap {
     flag: t >= T.early + HIT && t < 19.8,
     caption,
     toast,
+    sell: t >= T.sellIn && t < T.melt,
+    name: PLAN.slice(0, Math.max(0, Math.min(PLAN.length, Math.floor((t - T.type) / 0.07)))),
+    price: t >= T.type + 1.0 ? String(PRICE) : "",
+    monthly: t >= T.type + 1.3,
+    sellPressed: t >= T.publish && t < T.publish + 0.22,
+    publishing: t >= T.publish + 0.2 && t < T.publish + 1.25,
     headline: t >= T.headline && t < T.outro + 0.2,
   };
 }
@@ -146,18 +168,18 @@ function kf(t: number, k: [number, number][]) {
 }
 // How "molten" the metal looks: high while screens change shape, still while they're readable.
 const MELT: [number, number][] = [
-  [0, 1], [0.8, 0.6], [1.4, 0], [8.9, 0], [9.4, 0.5], [10.0, 0.8], [10.6, 0.3], [11.1, 0], [25.1, 0], [25.6, 0.6], [26.4, 1], [27.3, 0.3], [27.9, 0], [29.2, 0], [29.7, 0.9], [30, 1],
+  [0, 1], [0.8, 0.6], [1.4, 0], [8.3, 0], [8.8, 0.6], [9.2, 1], [10.4, 1], [11.0, 0.3], [11.4, 0], [25.1, 0], [25.6, 0.6], [26.0, 1], [26.8, 1], [27.6, 0], [28.4, 0], [28.8, 1], [29.7, 1], [30.3, 0.3], [30.7, 0], [34.6, 0], [35.1, 0.6], [35.9, 1], [36.8, 0.3], [37.4, 0], [38.7, 0], [39.2, 0.9], [39.5, 1],
 ];
 
 // How far the metal has settled into the app's dark glass: 0 is chrome, then it darkens to the
 // card's graphite and turns transparent while the real card fades in underneath (and back).
 const SETTLE: [number, number][] = [
-  [0, 0], [1.0, 0], [1.9, 1], [8.9, 1], [9.4, 0], [10.55, 0], [11.3, 1], [25.1, 1], [25.6, 0], [30, 0],
+  [0, 0], [1.0, 0], [1.9, 1], [8.3, 1], [8.8, 0], [11.0, 0], [11.7, 1], [25.1, 1], [25.6, 0], [30.25, 0], [30.9, 1], [34.6, 1], [35.1, 0], [39.5, 0],
 ];
 
 // ── the liquid scene (stage coordinates, 540 × 620) ──────────────────────────
 type Rect = { x: number; y: number; w: number; h: number; r: number };
-type Geo = { check: Rect; tab: Rect; chip: Rect; tube: Rect; btn: Rect };
+type Geo = { check: Rect; tab: Rect; chip: Rect; tube: Rect; btn: Rect; sell: Rect };
 const POOL = { x: 270, y: 250 };
 const poolRect = (s = 1): Rect => ({ x: POOL.x - 60 * s, y: POOL.y - 60 * s, w: 120 * s, h: 120 * s, r: 60 * s });
 function mixRect(a: Rect, b: Rect, u: number): Rect {
@@ -170,50 +192,7 @@ function mixRect(a: Rect, b: Rect, u: number): Rect {
   return { x: cx - w / 2, y: cy - h / 2, w, h, r: Math.min(lerp(a.r, b.r, u) + 70 * p, w / 2, h / 2) };
 }
 
-// ── droplets: a screen breaks into these to melt from one shape into the next ──
-type Drop = { x: number; y: number; r: number; delay: number; h: number; v: number };
-const hash = (i: number, j: number) => {
-  const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-/** A grid of overlapping drops that together fill the rect. Bottom rows let go first, like a drip. */
-function dropsIn(R: Rect, cols: number, rows: number): Drop[] {
-  const sx = R.w / cols, sy = R.h / rows, r = 0.8 * Math.max(sx, sy);
-  const ix = Math.min(R.w / 2, 0.3 * sx + Math.max(0, r - sx) * 0.6), iy = Math.min(R.h / 2, 0.3 * sy + Math.max(0, r - sy) * 0.6);
-  const out: Drop[] = [];
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      const u = cols === 1 ? 0.5 : i / (cols - 1), v = rows === 1 ? 1 : j / (rows - 1);
-      out.push({ x: R.x + ix + (R.w - 2 * ix) * u, y: R.y + iy + (R.h - 2 * iy) * v, r, delay: 0.32 * (1 - v) + 0.12 * hash(i, j), h: hash(j, i), v });
-    }
-  return out;
-}
-/** Drops packed into the pool. */
-function dropsInPool(n: number, spread = 46, r = 16): Drop[] {
-  return Array.from({ length: n }, (_, k) => {
-    const a = k * 2.39996, d = spread * Math.sqrt((k + 0.5) / n);
-    return { x: POOL.x + Math.cos(a) * d, y: POOL.y + Math.sin(a) * d * 0.8, r, delay: 0, h: 0, v: 0 };
-  });
-}
-const COLS = 8, ROWS = 6, FLIGHT = 0.7;
-
 const RGB = { S: "255,0,0", L: "0,255,0", X: "0,0,255" } as const;
-let SPRITE: HTMLCanvasElement | null = null;
-/** One pre-rendered metaball, so a hundred drops a frame stay cheap. */
-function sprite() {
-  if (SPRITE) return SPRITE;
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const x = c.getContext("2d")!;
-  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, `rgba(${RGB.S},1)`);
-  g.addColorStop(0.42, `rgba(${RGB.S},1)`);
-  g.addColorStop(0.588, `rgba(${RGB.S},.5)`);
-  g.addColorStop(1, `rgba(${RGB.S},0)`);
-  x.fillStyle = g;
-  x.fillRect(0, 0, 128, 128);
-  return (SPRITE = c);
-}
 type Tone = keyof typeof RGB;
 
 function scene(ctx: CanvasRenderingContext2D, K: number, t: number, g: Geo) {
@@ -251,28 +230,77 @@ function scene(ctx: CanvasRenderingContext2D, K: number, t: number, g: Geo) {
     ctx.roundRect(r.x, r.y, r.w, r.h, Math.max(0, r.r));
     ctx.fill();
   };
-  /** Drops leave `from` (staggered) and gather at `to`; mid-flight they thin out and separate. */
-  const flow = (from: Drop[], to: Drop[], t0: number, shrink = 1) => {
-    const img = sprite();
-    from.forEach((s, k) => {
-      const d = to[k % to.length];
-      const q = ease(seg(t, t0 + s.delay, t0 + s.delay + FLIGHT));
-      const p = Math.sin(Math.PI * q);
-      // Mid-flight the mass draws in from the sides and its lower part sags, like a melting sheet.
-      const lx = lerp(s.x, d.x, q);
-      const x = lx - (lx - W / 2) * 0.28 * p + p * 14 * (s.h - 0.5);
-      const y = lerp(s.y, d.y, q) + p * (24 + 70 * s.v);
-      const r = lerp(s.r, d.r, q) * (1 - 0.3 * p) * shrink;
-      if (r < 0.6) return;
-      const R = r * 1.7;
-      ctx.drawImage(img, x - R, y - R, 2 * R, 2 * R);
-    });
+  /**
+   * A screen shape that grows out of the liquid (a: 0 → 1) or melts back into it (a: 1 → 0).
+   * Below full strength it is drawn as faint offset copies a little smaller than the screen, so
+   * after the blur and threshold it reads as a soft, swollen body that firms up into crisp edges.
+   */
+  const gooRect = (R: Rect, a: number) => {
+    if (a <= 0.02) return;
+    const sc = 0.7 + 0.3 * a, w = R.w * sc, h = R.h * sc;
+    const x = R.x + (R.w - w) / 2, y = R.y + (R.h - h) / 2, r = Math.min(R.r, w / 2, h / 2);
+    const at = (dx: number, dy: number) => {
+      ctx.beginPath();
+      ctx.roundRect(x + dx, y + dy, w, h, r);
+      ctx.fill();
+    };
+    ctx.fillStyle = `rgb(${RGB.S})`;
+    if (a >= 0.985) return at(0, 0);
+    const spread = Math.min(13, 4.5 / a - 4.5);
+    ctx.globalAlpha = (Math.pow(a, 0.45) * 1.75) / 16;
+    at(0, 0);
+    for (let i = 0; i < 5; i++) at(Math.cos(i * 1.2566 + 0.3) * spread * 0.5, Math.sin(i * 1.2566 + 0.3) * spread * 0.5);
+    for (let i = 0; i < 10; i++) at(Math.cos(i * 0.6283) * spread, Math.sin(i * 0.6283) * spread);
+    ctx.globalAlpha = 1;
+  };
+  /** Words in liquid metal, in the app's display face. They grow out of the liquid as a rises and melt back as it falls. */
+  const gooText = (text: string, x: number, y: number, wt: number, px: number, a: number) => {
+    if (a <= 0.02) return;
+    ctx.font = `${wt} ${px}px Geist, ui-sans-serif, system-ui, sans-serif`;
+    ctx.letterSpacing = `${-0.045 * px}px`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = `rgb(${RGB.S})`;
+    if (a >= 0.985) {
+      ctx.fillText(text, x, y);
+      ctx.letterSpacing = "0px";
+      return;
+    }
+    const spread = Math.min(13, 4.5 / a - 4.5);
+    ctx.globalAlpha = (Math.pow(a, 0.45) * 1.75) / 16;
+    ctx.fillText(text, x, y);
+    for (let i = 0; i < 5; i++) ctx.fillText(text, x + Math.cos(i * 1.2566 + 0.3) * spread * 0.5, y + Math.sin(i * 1.2566 + 0.3) * spread * 0.5);
+    for (let i = 0; i < 10; i++) ctx.fillText(text, x + Math.cos(i * 0.6283) * spread, y + Math.sin(i * 0.6283) * spread);
+    ctx.globalAlpha = 1;
+    ctx.letterSpacing = "0px";
+  };
+  /** Lumps swell on a melting shape and pour into one ball at c (the shape itself shrinks away). */
+  const pour = (R: Rect, cols: number, rows: number, t0: number, c: { x: number; y: number }) => {
+    const ob = seg(t, t0, t0 + 0.35) * (1 - seg(t, t0 + 1.05, t0 + 1.45));
+    if (ob <= 0.01) return;
+    const r0 = 0.55 * Math.min(R.w / cols, R.h / rows);
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        const sx = R.x + (R.w * (i + 0.5)) / cols, sy = R.y + (R.h * (j + 0.5)) / rows;
+        const f = ease(seg(t, t0 + 0.2 + 0.08 * ((i + j) % 3), t0 + 1.1));
+        ball(lerp(sx, c.x, f), lerp(sy, c.y, f), r0 * (1 - 0.45 * f) * ob, "S");
+      }
+  };
+  /** The single gathered ball, breathing like the opening pool. */
+  const blob = (c: { x: number; y: number }, k: number) => {
+    if (k <= 0.01) return;
+    ball(c.x, c.y, 58 * k, "S");
+    const ks = [5, -4, 3, -6];
+    for (let j = 0; j < 4; j++) {
+      const an = (TAU * ks[j] * t) / LOOP + j * 1.7;
+      ball(c.x + Math.cos(an) * 26, c.y + Math.sin(an + j) * 20, 34 * k, "S");
+    }
   };
   const grow = (a: number, b: number) => 0.5 + 0.5 * ease(seg(t, a, b)); // 0.5 → 1
   const fade = (a: number, b: number) => 1 - 0.5 * ease(seg(t, a, b)); // 1 → 0.5
 
   // ── The pool, where the loop starts and ends, rising into the Checkout card.
-  const poolK = cl(1 - seg(t, 0.1, 0.9)) + seg(t, 26.2, 26.7) * (1 - seg(t, 26.8, 27.4)) + seg(t, T.outro, T.outro + 0.6);
+  const poolK = cl(1 - seg(t, 0.1, 0.9)) + seg(t, 35.7, 36.2) * (1 - seg(t, 36.3, 36.9)) + seg(t, T.outro, T.outro + 0.6);
   if (poolK > 0.01) {
     const ks = [5, -4, 3, -6];
     for (let j = 0; j < 4; j++) {
@@ -295,18 +323,23 @@ function scene(ctx: CanvasRenderingContext2D, K: number, t: number, g: Geo) {
     }
   }
 
-  // ── Checkout card → liquid → droplets → My tab card. The merchant chip drips off its bottom edge.
-  if (t >= T.morph1 && t < 11.4) {
-    const D0 = 9.35;
-    if (t < D0 + 0.15) slab(g.check, t < D0 ? 1 : fade(D0, D0 + 0.15));
-    if (t >= D0 - 0.15 && t < 10.6) flow(dropsIn(g.check, COLS, ROWS), dropsIn(g.tab, COLS, ROWS), D0);
-    if (t >= 10.3) slab(g.tab, grow(10.3, 10.5));
-    if (t >= 10.0 && t < 10.8) {
-      const bottom = g.tab.y + g.tab.h - 12, cx = g.chip.x + g.chip.w / 2;
-      const from = Array.from({ length: 6 }, (_, k) => ({ x: cx + (k - 2.5) * 10, y: bottom, r: 9, delay: 0.3 + k * 0.02, h: k / 5, v: 1 }));
-      flow(from, dropsIn(g.chip, 6, 1), 10.0);
-    }
-    if (t >= 10.6) slab(g.chip, grow(10.6, 10.75));
+  // ── Checkout card → melts back into one blob → the My tab card grows out of the blob.
+  //    A drop then leaves the blob for the merchant, and the chip grows out of it the same way.
+  if (t >= T.morph1 && t < 11.8) {
+    const M0 = T.morph1 + 0.5; // the card starts to melt
+    const F0 = 10.0; // the next card starts to grow
+    const C = { x: W / 2, y: 260 };
+    const to = { x: g.tab.x + g.tab.w / 2, y: g.tab.y + g.tab.h / 2 };
+    if (t < M0) slab(g.check, 1);
+    else gooRect(g.check, 1 - ease(seg(t, M0, M0 + 0.75)));
+    pour(g.check, 3, 2, M0, C);
+    const k = ease(seg(t, M0 + 0.55, M0 + 1.1)) * (1 - ease(seg(t, F0 + 0.15, F0 + 0.6)));
+    blob({ x: lerp(C.x, to.x, ease(seg(t, F0, F0 + 0.5))), y: lerp(C.y, to.y, ease(seg(t, F0, F0 + 0.5))) }, k);
+    if (t >= F0) gooRect(g.tab, ease(seg(t, F0 + 0.1, F0 + 0.95)));
+    const cc = { x: g.chip.x + g.chip.w / 2, y: g.chip.y + g.chip.h / 2 };
+    const d = seg(t, F0 + 0.3, F0 + 0.8);
+    if (d > 0 && d < 1) ball(lerp(to.x, cc.x, ease(d)), lerp(to.y, cc.y, ease(d)), 22 * (1 - 0.5 * seg(d, 0.7, 1)), "S", 1 + 0.4 * Math.sin(Math.PI * d));
+    if (t >= F0 + 0.55) gooRect(g.chip, ease(seg(t, F0 + 0.55, F0 + 1.05)));
   }
 
   // ── Every payment: a lime drop leaves the segment it just filled and runs to the merchant.
@@ -351,21 +384,39 @@ function scene(ctx: CanvasRenderingContext2D, K: number, t: number, g: Geo) {
   refuse(T.early, 1);
   refuse(T.late, -1);
 
-  // ── The close: the tab card and the merchant melt into the pool, which becomes a padlock.
-  if (t >= T.melt && t < 27.0) {
-    const D1 = 25.6;
-    const k = t < D1 ? 1 : fade(D1, D1 + 0.15);
-    if (t < D1 + 0.15) {
-      slab(g.tab, k);
-      slab(g.chip, k);
+  // ── Beat 6: the tab card and the merchant melt back into one blob; the New plan form grows out of it.
+  if (t >= T.sell && t < T.sellIn + 0.6) {
+    const M = T.sell + 0.5, F = T.sellForm, C = { x: W / 2, y: 250 };
+    const to = { x: g.sell.x + g.sell.w / 2, y: g.sell.y + g.sell.h / 2 };
+    if (t < M) {
+      slab(g.tab, 1);
+      slab(g.chip, 1);
+    } else {
+      gooRect(g.tab, 1 - ease(seg(t, M, M + 0.75)));
+      gooRect(g.chip, 1 - ease(seg(t, M, M + 0.6)));
     }
-    if (t >= D1 - 0.15) {
-      const shrink = 1 - seg(t, 26.6, 27.0);
-      flow(dropsIn(g.tab, COLS, ROWS), dropsInPool(COLS * ROWS, 44, 20), D1, shrink);
-      flow(dropsIn(g.chip, 6, 1), dropsInPool(6, 20, 18), D1 + 0.1, shrink);
-    }
+    pour(g.tab, 3, 2, M, C);
+    pour(g.chip, 2, 1, M + 0.05, C);
+    // The blob gathers, gives itself up to the question, takes it back, then becomes the form.
+    const k1 = ease(seg(t, M + 0.55, M + 1.1)) * (1 - ease(seg(t, T.ask, T.ask + 0.6)));
+    const k2 = ease(seg(t, T.unask + 0.15, T.unask + 0.6)) * (1 - ease(seg(t, F + 0.15, F + 0.6)));
+    const k = Math.max(k1, k2);
+    const q = ease(seg(t, T.ask, T.ask + 0.8)) * (1 - ease(seg(t, T.unask, T.unask + 0.6)));
+    gooText("Want to", C.x, C.y - 6, 700, 88, q);
+    gooText("sell?", C.x, C.y + 80, 700, 88, q);
+    blob({ x: lerp(C.x, to.x, ease(seg(t, F, F + 0.5))), y: lerp(C.y, to.y, ease(seg(t, F, F + 0.5))) }, k);
+    if (t >= F) gooRect(g.sell, ease(seg(t, F + 0.1, F + 0.95)));
   }
-  const lockK = t < 26.6 ? 0 : t < 27.3 ? grow(26.6, 27.3) : t < T.outro ? 1 : fade(T.outro, T.outro + 0.5);
+
+  // ── The close: the New plan form melts into the pool, which becomes a padlock.
+  if (t >= T.melt && t < 36.7) {
+    const M1 = T.melt + 0.5;
+    if (t < M1) slab(g.sell, 1);
+    else gooRect(g.sell, 1 - ease(seg(t, M1, M1 + 0.75)));
+    pour(g.sell, 3, 2, M1, POOL);
+    blob(POOL, ease(seg(t, M1 + 0.55, M1 + 1.1)) * (1 - seg(t, 36.1, 36.7)));
+  }
+  const lockK = t < 36.1 ? 0 : t < 36.8 ? grow(36.1, 36.8) : t < T.outro ? 1 : fade(T.outro, T.outro + 0.5);
   if (lockK > 0.5) {
     ctx.fillStyle = ctx.strokeStyle = `rgba(${RGB.S},${lockK})`;
     ctx.lineWidth = 17;
@@ -380,7 +431,7 @@ function scene(ctx: CanvasRenderingContext2D, K: number, t: number, g: Geo) {
     ctx.roundRect(POOL.x - 64, POOL.y - 42, 128, 104, 22);
     ctx.fill();
     // The keyhole glows lime: the money stays where it is.
-    const key = seg(t, 27.0, 27.6) * (1 - seg(t, T.outro - 0.1, T.outro + 0.3));
+    const key = seg(t, 36.5, 37.1) * (1 - seg(t, T.outro - 0.1, T.outro + 0.3));
     if (key > 0.02) {
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = key;
@@ -419,7 +470,7 @@ float hgt(vec2 uv){return sum3(texture(uS,uv).rgb)*.3+sum3(texture(uW,uv).rgb)*.
 float bump(float x,float c,float w){float d=(x-c)/w;return exp(-d*d);}
 void main(){
   vec2 warp=flow(v*vec2(6.,7.),uT*.8);
-  vec2 uv=v+warp*(.0022+.022*uMelt);
+  vec2 uv=v+warp*(.0022+.035*uMelt);
   vec3 s=texture(uS,uv).rgb,w=texture(uW,uv).rgb;
   float fs=sum3(s),fw=sum3(w);
   float f=mix(fs,fw*1.3,uMelt);
@@ -596,11 +647,12 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
   const refs = {
     check: useRef<HTMLDivElement>(null),
     tab: useRef<HTMLDivElement>(null),
+    sell: useRef<HTMLDivElement>(null),
     chip: useRef<HTMLDivElement>(null),
     tube: useRef<HTMLDivElement>(null),
     btn: useRef<HTMLButtonElement>(null),
   };
-  const geo = useRef<Geo>({ check: EMPTY, tab: EMPTY, chip: EMPTY, tube: EMPTY, btn: EMPTY });
+  const geo = useRef<Geo>({ check: EMPTY, tab: EMPTY, chip: EMPTY, tube: EMPTY, btn: EMPTY, sell: EMPTY });
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [s, setS] = useState<Snap>(() => snap(reduced ? 15.2 : START));
   const [scale, setScale] = useState(1);
@@ -620,6 +672,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
     const g = geo.current;
     g.check = read(refs.check.current, 32, g.check);
     g.tab = read(refs.tab.current, 28, g.tab);
+    g.sell = read(refs.sell.current, 30, g.sell);
     g.chip = read(refs.chip.current, 999, g.chip);
     g.tube = read(refs.tube.current, 7, g.tube);
     if (!s.done) g.btn = read(refs.btn.current, 18, g.btn);
@@ -682,7 +735,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
   return (
     <div ref={stageRef} data-hero className={`relative aspect-[540/620] w-full select-none ${className}`}>
       <span className="sr-only">
-        How Tab works: you choose the most a subscription can ever take, 72 XLM for Darkroom Pro. Your XLM stays in your wallet. The merchant collects 12 XLM once a month. An early charge is refused by the contract. After six payments it stops.
+        How Tab works: you choose the most a subscription can ever take, 72 XLM for Darkroom Pro. Your XLM stays in your wallet. The merchant collects 12 XLM once a month. An early charge is refused by the contract. After six payments it stops. Want to sell? Selling is just as simple: publish a plan with one signature, then collect each month.
       </span>
 
       {/* The product: the app's own screens, at the app's sizes. */}
@@ -711,7 +764,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
 
         {/* 1–2 · Checkout: "Your terms" */}
         <Show on={s.checkout} duration={0.7} className="absolute inset-x-0 top-[66px]">
-          <div ref={refs.check} className="tab-glass rounded-[32px]">
+          <div ref={refs.check} className="hero-metal rounded-[32px]">
             <div className="relative z-10 p-6">
               {s.done ? (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
@@ -789,7 +842,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
 
         {/* 3–5 · My tabs card, and the merchant it pays */}
         <Show on={s.tab} duration={0.7} className="absolute inset-x-0 top-[66px]">
-          <div ref={refs.tab} className={`tab-glass rounded-[28px] transition-opacity duration-500 ${s.completed ? "opacity-70" : ""}`}>
+          <div ref={refs.tab} className={`hero-metal rounded-[28px] transition-opacity duration-500 ${s.completed ? "opacity-70" : ""}`}>
             <div className="relative z-10 p-6">
               <div className="flex items-start gap-3">
                 <Mark seed={MERCHANT} size={40} />
@@ -820,7 +873,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
             </div>
           </div>
           <div className="mt-6 flex justify-center">
-            <div ref={refs.chip} className="tab-glass flex h-14 items-center gap-3 rounded-full pr-5 pl-2.5">
+            <div ref={refs.chip} className="hero-metal flex h-14 items-center gap-3 rounded-full pr-5 pl-2.5">
               <div className="relative z-10 flex items-center gap-3">
                 <Mark seed={MERCHANT} size={36} />
                 <div className="leading-tight">
@@ -838,6 +891,54 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
           </div>
         </Show>
 
+        {/* 6 · The Merchant desk's New plan form */}
+        <Show on={s.sell} duration={0.7} className="absolute inset-x-0 top-[66px]">
+          <div ref={refs.sell} className="hero-metal rounded-[30px]">
+            <div className="relative z-10 p-6">
+              <h2 className="mb-4 text-[16px] font-semibold tracking-[-0.01em]">New plan</h2>
+              <div className="space-y-4">
+                <FormField label="Name">
+                  <div className="input flex h-[43px] items-center">
+                    {s.name}
+                    {s.sell && s.name.length < PLAN.length && <span className="ml-px h-4 w-px animate-pulse bg-ink" />}
+                  </div>
+                </FormField>
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField label="Price (XLM)">
+                    <div className="input num flex h-[43px] items-center">{s.price}</div>
+                  </FormField>
+                  <FormField label="Free trial (days)">
+                    <div className="input num flex h-[43px] items-center">0</div>
+                  </FormField>
+                </div>
+                <FormField label="Charge every">
+                  <div className="grid grid-cols-3 gap-1 rounded-[16px] bg-black/30 p-1 ring-1 ring-white/[0.07]">
+                    {["Daily", "Weekly", "Monthly"].map((p) => {
+                      const on = s.monthly ? p === "Monthly" : p === "Weekly";
+                      return (
+                        <span key={p} className={`relative grid h-9 place-items-center rounded-[12px] text-[12.5px] ${on ? "text-ink" : "text-mute"}`}>
+                          {on && (
+                            <motion.span
+                              layoutId="hero-period-pill"
+                              className="absolute inset-0 rounded-[12px] bg-white/[0.11] shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]"
+                              transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                            />
+                          )}
+                          <span className="relative">{p}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </FormField>
+                <motion.span animate={{ scale: s.sellPressed ? 0.97 : 1 }} transition={{ duration: 0.12 }} className="btn-ink h-12 w-full">
+                  {s.publishing ? "Publishing…" : "Publish plan"}
+                </motion.span>
+                <div className="text-center text-[11.5px] text-mute">One signature · fee ≈ 0.20 XLM · Stellar testnet</div>
+              </div>
+            </div>
+          </div>
+        </Show>
+
         {/* The tx toast, as in the app */}
         <div className="absolute right-0 bottom-0 w-[380px]">
           <AnimatePresence>
@@ -848,7 +949,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.98 }}
                 transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
-                className="tab-glass rounded-[22px] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.8)]"
+                className="hero-metal rounded-[22px] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.8)]"
               >
                 <Toast title={s.toast.title} stage={s.toast.stage} detail={s.toast.detail} />
               </motion.div>
@@ -888,6 +989,16 @@ function Show({ on, className, duration = 0.3, children }: { on: boolean; classN
 function Pill({ tone, children }: { tone: "lime" | "plain"; children: ReactNode }) {
   const c = tone === "lime" ? "bg-lime/12 text-lime ring-lime/30" : "bg-white/[0.06] text-ink-2 ring-white/10";
   return <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[11.5px] font-medium ring-1 ${c}`}>{children}</span>;
+}
+
+/** Same as Field on the Merchant desk. */
+function FormField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <span className="mb-1.5 block text-[12.5px] text-mute">{label}</span>
+      {children}
+    </div>
+  );
 }
 
 /** Same as Stat on My tabs. `flag` outlines it in coral to show a refused charge changed nothing. */
