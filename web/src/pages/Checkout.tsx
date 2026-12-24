@@ -164,7 +164,7 @@ function Offer({ plan }: { plan: Plan }) {
                     <div className="mt-6">
                       {own ? (
                         <div className="rounded-[18px] bg-black/25 p-4 text-[13.5px] text-ink-2 ring-1 ring-white/[0.07]">
-                          This is your own plan. Switch to <b className="text-ink">Subscriber</b> under Acting as to subscribe.
+                          This is your own plan, and the contract won't let a merchant subscribe to itself. Sign with <b className="text-ink">Demo accounts</b> or another wallet from the account menu to try it.
                         </div>
                       ) : (
                         <>
@@ -230,7 +230,7 @@ function Row({ k, v, strong = false }: { k: string; v: ReactNode; strong?: boole
 
 function Guarantee({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <div className="glass rounded-[22px] px-5 py-4">
+    <div className="tab-glass rounded-[22px] px-5 py-4">
       <div className="relative z-10">
         <div className="flex items-center gap-2 text-[14px] font-medium">
           <span className="grid size-7 place-items-center rounded-full bg-white/[0.06] text-lime ring-1 ring-white/10">{icon}</span>

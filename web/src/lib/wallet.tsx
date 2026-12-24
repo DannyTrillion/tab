@@ -14,13 +14,26 @@ import { NETWORK_PASSPHRASE, XLM_SAC } from "./config";
  * Two kinds of account:
  *  - Demo accounts: a "merchant" and a "customer" key kept in this browser and funded by
  *    friendbot, so anyone (judges included) can try both sides with zero setup. Testnet only.
- *  - A real wallet through Stellar Wallets Kit (Varial, xBull, Albedo, Lobstr, Hana).
+ *  - A real wallet through Stellar Wallets Kit (Varial, formerly Freighter; xBull, Albedo, Lobstr, Hana).
  */
+/**
+ * Two separate choices:
+ *  - side: are you subscribing (paying) or selling (publishing plans and collecting)?
+ *  - account: who signs, a demo account kept in this browser or your own wallet?
+ * With demo accounts each side has its own key (a merchant can't subscribe to its own
+ * plans), so `role` names the account actually in use: "customer", "merchant" or "wallet".
+ */
+export type Side = "subscribe" | "sell";
+export type AccountKind = "demo" | "wallet";
 export type Role = "merchant" | "customer" | "wallet";
 
 type State = {
+  side: Side;
+  setSide: (s: Side) => void;
+  account: AccountKind;
+  setAccount: (a: AccountKind) => void;
+  /** The account in use, derived from side and account. */
   role: Role;
-  setRole: (r: Role) => void;
   signer: Signer | null;
   address: string | null;
   funded: boolean | null;
@@ -50,6 +63,7 @@ let kitReady = false;
 function initKit() {
   if (kitReady) return;
   StellarWalletsKit.init({
+    // Varial is the wallet formerly called Freighter (the kit's "freighter" module is an alias for it).
     modules: [new VarialModule(), new xBullModule(), new AlbedoModule(), new LobstrModule(), new HanaModule()],
     network: Networks.TESTNET,
   });
@@ -57,7 +71,10 @@ function initKit() {
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [role, setRoleState] = useState<Role>(() => (localStorage.getItem("tab.role") as Role) || "customer");
+  // Older builds stored a single "tab.role"; read it once so returning visitors keep their choice.
+  const legacy = localStorage.getItem("tab.role") as Role | null;
+  const [side, setSideState] = useState<Side>(() => (localStorage.getItem("tab.side") as Side) || (legacy === "merchant" ? "sell" : "subscribe"));
+  const [account, setAccountState] = useState<AccountKind>(() => (localStorage.getItem("tab.account") as AccountKind) || (legacy === "wallet" ? "wallet" : "demo"));
   const [walletAddress, setWalletAddress] = useState<string | null>(() => localStorage.getItem("tab.wallet"));
   const [funded, setFunded] = useState<boolean | null>(null);
   const [xlm, setXlm] = useState<bigint | null>(null);
@@ -65,6 +82,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [tick, setTick] = useState(0);
 
   const keys = useMemo(() => ({ merchant: demoKeypair("merchant"), customer: demoKeypair("customer") }), []);
+  const role: Role = account === "wallet" && walletAddress ? "wallet" : side === "sell" ? "merchant" : "customer";
 
   const signer: Signer | null = useMemo(() => {
     if (role === "wallet") {
@@ -83,10 +101,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const address = signer?.address ?? null;
 
-  const setRole = (r: Role) => {
-    localStorage.setItem("tab.role", r);
-    setRoleState(r);
-  };
+  const setSide = useCallback((s: Side) => {
+    localStorage.setItem("tab.side", s);
+    setSideState(s);
+  }, []);
+  const setAccount = useCallback((a: AccountKind) => {
+    localStorage.setItem("tab.account", a);
+    setAccountState(a);
+  }, []);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
@@ -131,7 +153,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const { address } = await StellarWalletsKit.authModal();
     localStorage.setItem("tab.wallet", address);
     setWalletAddress(address);
-    setRole("wallet");
+    setAccount("wallet");
   };
 
   const disconnectWallet = async () => {
@@ -143,12 +165,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     localStorage.removeItem("tab.wallet");
     setWalletAddress(null);
-    setRole("customer");
+    setAccount("demo");
   };
 
   const value: State = {
+    side,
+    setSide,
+    account,
+    setAccount,
     role,
-    setRole,
     signer,
     address,
     funded,

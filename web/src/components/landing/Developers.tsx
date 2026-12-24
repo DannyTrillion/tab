@@ -92,7 +92,7 @@ const FACTS: [string, string][] = [
   ["No admin key", "No owner, no upgrade function, no pause switch over your tabs. Only the merchant can pause their own plan."],
   ["No custody", "Money moves wallet to wallet with transfer_from. The contract never holds a balance."],
   ["Permissionless collect", "Anyone can trigger a due charge. Every rule is checked on chain, so who calls it doesn't matter."],
-  ["15 unit tests", "Caps, skipped periods, trials, cancels, renewals and refusals, run with cargo test."],
+  ["17 unit tests", "Caps, skipped periods, trials, cancels, renewals, refusals, and 200 random schedules, run with cargo test."],
 ];
 
 export function Developers() {

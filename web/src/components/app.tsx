@@ -28,11 +28,13 @@ export const leftOn = (r: Row) => r.plan.amount * BigInt(r.sub.max_periods - r.s
  * Pages that belong to one side switch the demo account to that side on arrival,
  * so the Merchant desk never opens as the customer. A connected wallet is left alone.
  */
+/** A page that belongs to one side switches to it on arrival (the account stays as it is). */
 export function useActAs(side: "merchant" | "customer") {
   const w = useWallet();
   useEffect(() => {
-    if (w.role !== "wallet" && w.role !== side) w.setRole(side);
-    // Only on arrival: the user can still flip it by hand afterwards.
+    const want = side === "merchant" ? "sell" : "subscribe";
+    if (w.side !== want) w.setSide(want);
+    // Only on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
@@ -271,7 +273,7 @@ export function Tile({
   children: ReactNode;
 }) {
   return (
-    <div className="glass rounded-[24px] px-5 py-4">
+    <div className="tab-glass rounded-[24px] px-5 py-4">
       <div className="relative z-10">
         <div className="text-[12.5px] text-mute">{label}</div>
         <div
@@ -372,22 +374,14 @@ export function Account() {
             )}
           </div>
         </div>
-        {w.role !== "wallet" && (
-          <button
-            className="btn-line h-9 px-3.5 text-[12.5px]"
-            disabled={w.busy}
-            onClick={() => void w.ensureFunded()}
-            title="Testnet XLM from friendbot"
-          >
-            <Droplets className="size-3.5" />{" "}
-            {w.funded === false ? "Fund" : "Testnet XLM"}
-          </button>
-        )}
+        <a className="btn-line h-9 px-3.5 text-[12.5px]" href={href("faucet")} title="Free testnet XLM">
+          <Droplets className="size-3.5" /> {w.funded === false ? "Fund" : "Get test XLM"}
+        </a>
       </div>
       <p className="mt-3 text-[12px] leading-relaxed text-mute">
         {w.role === "wallet"
           ? "Signing with your connected wallet on Stellar testnet."
-          : "A demo account kept in this browser. Use Acting as to play both sides."}
+          : w.side === "sell" ? "The demo merchant, kept in this browser. Switch to Subscribe to pay with the demo customer." : "The demo customer, kept in this browser. Switch to Sell to publish plans as the demo merchant."}
       </p>
     </Panel>
   );

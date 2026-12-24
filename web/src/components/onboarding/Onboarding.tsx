@@ -92,7 +92,7 @@ const SLIDES: { mood: Mood; fill: number; title: string; body: string; art: () =
     mood: "point",
     fill: 0.55,
     title: "Two accounts, ready to go.",
-    body: "This browser holds a demo subscriber and a demo merchant, both funded with free testnet XLM. Play both sides with Acting as, or connect your own Stellar wallet.",
+    body: "This browser holds a demo customer and a demo merchant, both funded with free testnet XLM. Switch between Subscribe and Sell to play both sides, or connect your own Stellar wallet.",
     art: () => <AccountsArt />,
   },
 ];
@@ -132,7 +132,7 @@ function Welcome({ onSkip, onTour }: { onSkip: () => void; onTour: () => void })
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 16, scale: 0.98 }}
         transition={{ duration: 0.5, ease }}
-        className="glass relative w-full max-w-[460px] overflow-hidden rounded-[32px] bg-[#111215]/80 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)]"
+        className="tab-glass relative w-full max-w-[460px] overflow-hidden rounded-[32px] bg-[#111215]/80 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)]"
       >
         <div className="relative z-10 px-7 pt-7 pb-6 sm:px-9">
           <button onClick={onSkip} className="absolute top-5 right-5 grid size-9 place-items-center rounded-full text-mute transition hover:bg-white/[0.06] hover:text-ink" aria-label="Close">
@@ -240,13 +240,13 @@ function AccountsArt() {
 type TourStep = { key: string; title: string; body: string; mood?: Mood };
 
 const STEPS: TourStep[] = [
-  { key: "nav-home", title: "Your dashboard", body: "Numbers, a payments chart and recent activity for whichever account you're acting as." },
+  { key: "nav-home", title: "Your dashboard", body: "Numbers, a payments chart and recent activity for the side you're on." },
   { key: "nav-plans", title: "Plans", body: "Every plan on the contract. Open one, pick how many payments it may take, and subscribe with one signature." },
   { key: "nav-me", title: "My tabs", body: "What each subscription has taken, the most it can still take, and a cancel button that releases the rest." },
   { key: "nav-merchant", title: "Merchant desk", body: "The other side: publish plans, share checkout links, and collect what's due by hand or with auto-collect." },
-  { key: "role", title: "Acting as", body: "Flip between the demo subscriber and the demo merchant. Two separate accounts, one browser.", mood: "think" },
+  { key: "role", title: "Subscribe or sell", body: "Two sides of Tab. Subscribe shows plans and your tabs; Sell shows the merchant desk. The menu and the dashboard change with it.", mood: "think" },
   { key: "network", title: "Live from testnet", body: "The latest ledger and the contract this app talks to. Click to inspect it in the explorer." },
-  { key: "account", title: "Your account", body: "Balance, free testnet XLM, and connecting a real wallet such as xBull or LOBSTR." },
+  { key: "account", title: "Your account", body: "Who signs: the demo accounts or your own wallet. Your balance and free testnet XLM live here too." },
   { key: "dash", title: "You're set.", body: "Best first move: subscribe to the 1-minute live demo, then come back here and watch a charge land every minute.", mood: "happy" },
 ];
 
@@ -351,7 +351,7 @@ function Tour({ onDone }: { onDone: () => void }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.25, ease }}
-            className="glass rounded-[24px] bg-[#111215]/85 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.9)]"
+            className="tab-glass rounded-[24px] bg-[#111215]/85 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.9)]"
           >
             <div className="relative z-10 flex gap-3 p-4 pr-5">
               <Mascot size={60} mood={step.mood ?? "point"} fill={0.15 + (n / Math.max(1, steps.length - 1)) * 0.4} className="-mt-1 shrink-0" />

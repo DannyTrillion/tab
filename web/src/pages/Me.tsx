@@ -199,7 +199,7 @@ function TabCard({ row: r, i, now }: { row: MyRow; i: number; now: number }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ delay: Math.min(i, 6) * 0.05, duration: 0.45, ease }}
-      className={`glass rounded-[28px] ${isActive ? "" : "opacity-70"}`}
+      className={`tab-glass rounded-[28px] ${isActive ? "" : "opacity-70"}`}
     >
       <div className="relative z-10 p-5 sm:p-6">
         <div className="flex items-start gap-3">

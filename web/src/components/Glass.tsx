@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 /**
- * Liquid glass. Every panel gets the frosted `.glass` look; in Chromium, which
+ * Liquid glass. Every panel gets the frosted `.tab-glass` look; in Chromium, which
  * accepts SVG filters inside `backdrop-filter`, it also refracts: content behind
  * the panel bends at its rounded edge like light through a thick lens.
  *
@@ -119,7 +119,7 @@ export function Glass({ children, className = "", style, radius = 28, bezel = 26
       {...(rest as React.HTMLAttributes<HTMLDivElement>)}
       ref={ref as React.Ref<HTMLDivElement>}
       onPointerMove={onPointerMove as unknown as React.PointerEventHandler<HTMLDivElement>}
-      className={`glass ${className}`}
+      className={`tab-glass ${className}`}
       style={{ borderRadius: radius, ...(filter ? { backdropFilter: filter, WebkitBackdropFilter: filter } : {}), ...style }}
     >
       {map && size && (

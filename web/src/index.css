@@ -111,9 +111,14 @@ input[type="range"] { accent-color: var(--color-lime); }
 }
 
 /* ── Liquid glass ─────────────────────────────────────────────────────────
-   .glass is the frosted fallback everywhere; <Glass> adds real refraction
+   .tab-glass is the frosted fallback everywhere; <Glass> adds real refraction
    (an SVG displacement map in backdrop-filter) where the browser supports it. */
-.glass {
+/* In the components layer so utilities (absolute, fixed…) on a .tab-glass element win.
+   Named tab-glass, not glass: Stellar Wallets Kit ships its own unlayered `.glass` rule
+   (a light, 25% background) that would otherwise repaint every panel once the wallet
+   picker loads. */
+@layer components {
+.tab-glass {
   position: relative;
   isolation: isolate;
   background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.025));
@@ -127,7 +132,7 @@ input[type="range"] { accent-color: var(--color-lime); }
     0 2px 6px rgb(0 0 0 / 0.25);
 }
 /* The rim: a thin edge that catches light from the top-left and the pointer. */
-.glass::before {
+.tab-glass::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -143,7 +148,7 @@ input[type="range"] { accent-color: var(--color-lime); }
   z-index: 1;
 }
 /* A soft specular sheen that follows the pointer across the surface. */
-.glass::after {
+.tab-glass::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -151,6 +156,7 @@ input[type="range"] { accent-color: var(--color-lime); }
   background: radial-gradient(420px circle at var(--mx, 30%) var(--my, -20%), rgb(255 255 255 / 0.07), transparent 55%);
   pointer-events: none;
   z-index: -1;
+}
 }
 
 /* Liquid in the cap tube: a slow travelling sheen. */

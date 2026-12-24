@@ -29,13 +29,14 @@ export const PERIODS: { label: string; seconds: number }[] = [
 /**
  * Plans #1-#9 on the shared testnet contract were made by our own browser tests while
  * building Tab. They stay on chain (nothing can delete them) but are left out of the
- * public price list. Browser-test plans made later are named "E2E plan …" and skipped too.
+ * public price list. Browser-test plans made later are named "E2E plan …" and skipped too, as are
+ * the throwaway plans `pnpm --filter tab-agent demo` publishes ("Agent demo: …").
  * Plans in other tokens are left out as well: the demo accounts only hold XLM, so their
  * checkout would fail for a visitor. A merchant always sees their own plans on the Merchant desk.
  */
 const DEV_PLANS = TAB_CONTRACT === "CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7" ? 9 : 0;
 export const isListed = (p: { id: bigint; name: string; token: string }) =>
-  Number(p.id) > DEV_PLANS && p.token === XLM_SAC && !/^E2E plan \d+$/.test(p.name);
+  Number(p.id) > DEV_PLANS && p.token === XLM_SAC && !/^(E2E plan \d+$|Agent demo: )/.test(p.name);
 
 /** Public source repository. Set VITE_REPO_URL to point a fork at its own repo; links hide when empty. */
 export const REPO_URL: string = import.meta.env.VITE_REPO_URL ?? "https://github.com/DannyTrillion/tab";

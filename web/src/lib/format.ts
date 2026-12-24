@@ -18,8 +18,9 @@ export function amount(raw: bigint, token: string, maxFrac = 2): string {
 /** Parse a human amount ("12.5") into the token's smallest unit. */
 export function toRaw(value: string, token: string): bigint {
   const { decimals } = tokenInfo(token);
-  const [whole, frac = ""] = value.trim().split(".");
-  if (!/^\d+$/.test(whole || "0") || !/^\d*$/.test(frac)) throw new Error("Enter a number");
+  const v = value.trim();
+  if (!/^\d*\.?\d*$/.test(v) || !/\d/.test(v)) throw new Error("Enter a number");
+  const [whole, frac = ""] = v.split(".");
   return BigInt(whole || "0") * 10n ** BigInt(decimals) + BigInt((frac + "0".repeat(decimals)).slice(0, decimals) || "0");
 }
 

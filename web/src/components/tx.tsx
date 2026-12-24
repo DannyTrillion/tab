@@ -81,7 +81,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}
               transition={{ type: "spring", stiffness: 320, damping: 30 }}
-              className="glass pointer-events-auto rounded-[22px] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.8)] backdrop-blur-2xl"
+              className="tab-glass pointer-events-auto rounded-[22px] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.8)] backdrop-blur-2xl"
             >
               <div className="relative z-10 px-4 py-3.5">
                 <div className="flex items-start gap-3">

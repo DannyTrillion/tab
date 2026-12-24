@@ -5,6 +5,8 @@ import {
   Contract,
   Errors,
   Keypair,
+  Operation,
+  StrKey,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -179,6 +181,37 @@ export async function isFunded(address: string): Promise<boolean> {
 export async function fund(address: string): Promise<void> {
   const r = await fetch(`${FRIENDBOT}?addr=${encodeURIComponent(address)}`);
   if (!r.ok && !(await isFunded(address))) throw new Error("Friendbot couldn't fund this account. Try again in a minute.");
+}
+
+export type FaucetResult = { via: "friendbot" | "top-up"; hash?: string };
+
+/**
+ * 10,000 testnet XLM for any account, every time. Friendbot creates new accounts but refuses
+ * ones that already exist, so for those we let friendbot fund a throwaway account and merge it
+ * into the target in one transaction. Testnet only.
+ */
+export async function faucet(address: string, onStep?: (step: string) => void): Promise<FaucetResult> {
+  if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("That isn't a Stellar account address (it starts with G).");
+  if (!(await isFunded(address))) {
+    onStep?.("Asking friendbot…");
+    await fund(address);
+    return { via: "friendbot" };
+  }
+  const temp = Keypair.random();
+  onStep?.("Asking friendbot…");
+  await fund(temp.publicKey());
+  onStep?.("Sending it to your account…");
+  const source = await server.getAccount(temp.publicKey());
+  const tx = new TransactionBuilder(source, { fee: "10000", networkPassphrase: NETWORK_PASSPHRASE })
+    .addOperation(Operation.accountMerge({ destination: address }))
+    .setTimeout(60)
+    .build();
+  tx.sign(temp);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "ERROR") throw new Error("The network refused the transfer. Try again in a moment.");
+  const done = await server.pollTransaction(sent.hash, { attempts: 20 });
+  if (done.status !== "SUCCESS") throw new Error("The transfer didn't go through. Try again in a moment.");
+  return { via: "top-up", hash: sent.hash };
 }
 
 /** Every Tab contract event in the last ~24h, newest first. */

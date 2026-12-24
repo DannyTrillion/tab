@@ -23,7 +23,8 @@ const step = (s) => console.log(`\n▶ ${s}`);
 const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 
 async function role(r) {
-  await page.evaluate((r) => localStorage.setItem("tab.role", r), r);
+  const side = r === "merchant" ? "sell" : "subscribe";
+  await page.evaluate((s) => { localStorage.setItem("tab.side", s); localStorage.setItem("tab.account", "demo"); }, side);
   await page.reload();
 }
 
@@ -55,11 +56,22 @@ try {
 
   step("App navigation: every screen opens from the dashboard");
   await page.goto(`${URL}/#/app`);
-  for (const [link, heading] of [["Plans", "Plans"], ["Dashboard", null], ["My tabs", "My tabs"], ["Dashboard", null], ["Merchant desk", "Merchant desk"]]) {
-    await page.locator("aside").getByRole("link", { name: link, exact: true }).click();
+  const aside = page.locator("aside");
+  const visit = async (link, heading) => {
+    await aside.getByRole("link", { name: link, exact: true }).click();
     if (heading) await page.locator("main h1", { hasText: heading }).waitFor({ timeout: 10_000 });
     else await page.waitForTimeout(800);
-  }
+  };
+  await aside.getByRole("tab", { name: "Subscribe" }).click();
+  for (const [link, heading] of [["Plans", "Plans"], ["Dashboard", null], ["My tabs", "My tabs"], ["Dashboard", null]]) await visit(link, heading);
+  // The menu follows the side: Merchant desk appears once you switch to Sell.
+  if (await aside.getByRole("link", { name: "Merchant desk" }).count()) throw new Error("Merchant desk shown on the Subscribe side");
+  await aside.getByRole("tab", { name: "Sell" }).click();
+  await page.locator("main h1", { hasText: "Your business" }).waitFor({ timeout: 10_000 });
+  await visit("Merchant desk", "Merchant desk");
+  // Switching back to Subscribe leaves the merchant page for the dashboard.
+  await aside.getByRole("tab", { name: "Subscribe" }).click();
+  await page.locator("main h1", { hasText: "Your subscriptions" }).waitFor({ timeout: 10_000 });
 
   step("Merchant publishes a 1-minute plan");
   await page.goto(`${URL}/#/merchant`);

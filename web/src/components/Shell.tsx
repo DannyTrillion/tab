@@ -4,7 +4,7 @@ import { ArrowRight, ChevronDown, Droplets, Loader2, LogOut, Wallet } from "luci
 import { EXPLORER, REPO_URL, TAB_CONTRACT, XLM_SAC } from "../lib/config";
 import { amount, short } from "../lib/format";
 import { href, scrollToId } from "../lib/router";
-import { useWallet, type Role } from "../lib/wallet";
+import { useWallet } from "../lib/wallet";
 import { Glass } from "./Glass";
 import { Mark } from "./kit";
 
@@ -91,23 +91,25 @@ export function MobileTabs({ route }: { route: string }) {
   );
 }
 
-const ROLE_META: Record<Role, { label: string; hint: string }> = {
-  customer: { label: "Demo customer", hint: "Subscribes and pays" },
-  merchant: { label: "Demo merchant", hint: "Publishes plans and collects" },
-  wallet: { label: "My wallet", hint: "Varial · xBull · Albedo · Lobstr · Hana" },
-};
+const WALLETS_HINT = "Varial (Freighter) · xBull · Albedo · Lobstr · Hana";
 
+/** The account menu answers one question: who signs? Demo accounts or your wallet. */
 export function AccountMenu() {
   const w = useWallet();
   const [open, setOpen] = useState(false);
-  const meta = ROLE_META[w.role];
+  const wallet = w.role === "wallet";
+  const label = wallet ? "My wallet" : w.side === "sell" ? "Demo merchant" : "Demo customer";
+  const card = (on: boolean) => `flex w-full items-center gap-3 rounded-[16px] p-2.5 text-left transition ${on ? "bg-white/[0.07] ring-1 ring-white/10" : "hover:bg-white/[0.04]"}`;
+  const dot = (on: boolean) => (
+    <span className={`grid size-4 shrink-0 place-items-center rounded-full ring-1 ${on ? "ring-lime" : "ring-white/25"}`}>{on && <span className="size-2 rounded-full bg-lime" />}</span>
+  );
 
   return (
     <div className="relative">
       <button className="btn-line h-11 gap-2.5 pr-3.5 pl-1.5" onClick={() => setOpen((o) => !o)}>
         {w.address ? <Mark seed={w.address} size={32} /> : <span className="size-8 rounded-full bg-paper-2" />}
         <span className="hidden text-left leading-tight sm:block">
-          <span className="block text-[12.5px] font-medium">{meta.label}</span>
+          <span className="block text-[12.5px] font-medium">{label}</span>
           <span className="num block text-[11px] text-mute">{w.address ? short(w.address) : "—"}</span>
         </span>
         {w.busy ? <Loader2 className="size-3.5 animate-spin text-mute" /> : <ChevronDown className={`size-3.5 text-mute transition ${open ? "rotate-180" : ""}`} />}
@@ -121,57 +123,44 @@ export function AccountMenu() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
-              className="glass absolute right-0 z-50 mt-3 w-[340px] origin-top-right rounded-[24px] bg-paper/70 p-2"
+              className="tab-glass absolute top-full right-0 z-50 mt-3 max-h-[calc(100dvh-96px)] w-[min(340px,calc(100vw-24px))] origin-top-right overflow-y-auto overscroll-contain rounded-[24px] bg-paper/90 p-2"
             >
-              <div className="px-3 pt-2 pb-3">
-                <div className="text-[13px] font-medium text-ink">Act as</div>
-                <div className="mt-1.5 text-[12.5px] leading-snug text-mute">Two demo accounts live in this browser, funded by friendbot. Switch sides to try both.</div>
-              </div>
-              {(["customer", "merchant"] as const).map((r) => {
-                const on = w.role === r;
-                return (
-                  <button
-                    key={r}
-                    onClick={() => {
-                      w.setRole(r);
-                      setOpen(false);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-[16px] p-2.5 text-left transition ${on ? "bg-paper" : "hover:bg-paper/60"}`}
-                  >
-                    <Mark seed={w.demoAddress(r)} size={32} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-[13.5px] font-medium">
-                        {ROLE_META[r].label} {on && <span className="size-1.5 rounded-full bg-lime" />}
+              <div className="px-3 pt-2 pb-2.5 text-[13px] font-medium text-ink">Sign with</div>
+
+              <button className={card(!wallet)} onClick={() => { w.setAccount("demo"); setOpen(false); }}>
+                {dot(!wallet)}
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13.5px] font-medium">Demo accounts</div>
+                  <div className="mt-0.5 text-[11.5px] leading-snug text-mute">Made for you in this browser and funded for free. Two keys, one per side.</div>
+                  <div className="mt-2 grid gap-1 text-[11.5px]">
+                    {(["customer", "merchant"] as const).map((r) => (
+                      <div key={r} className="flex items-center gap-2">
+                        <Mark seed={w.demoAddress(r)} size={18} />
+                        <span className="text-ink-2">{r === "customer" ? "Subscribe" : "Sell"}</span>
+                        <span className="num ml-auto text-faint">{short(w.demoAddress(r))}</span>
                       </div>
-                      <div className="text-[11.5px] text-mute">{ROLE_META[r].hint}</div>
-                    </div>
-                    <span className="num text-[11px] text-mute">{short(w.demoAddress(r))}</span>
-                  </button>
-                );
-              })}
-              <div className="my-2 border-t border-dashed border-rule" />
+                    ))}
+                  </div>
+                </div>
+              </button>
+
               {w.walletAddress ? (
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => {
-                      w.setRole("wallet");
-                      setOpen(false);
-                    }}
-                    className={`flex flex-1 items-center gap-3 rounded-[16px] p-2.5 text-left transition ${w.role === "wallet" ? "bg-paper" : "hover:bg-paper/60"}`}
-                  >
-                    <Mark seed={w.walletAddress} size={32} />
-                    <div>
+                <div className="mt-1 flex items-center gap-1">
+                  <button className={card(wallet)} onClick={() => { w.setAccount("wallet"); setOpen(false); }}>
+                    {dot(wallet)}
+                    <div className="min-w-0 flex-1">
                       <div className="text-[13.5px] font-medium">My wallet</div>
-                      <div className="num text-[11.5px] text-mute">{short(w.walletAddress, 6)}</div>
+                      <div className="mt-0.5 text-[11.5px] text-mute">Signs on both sides</div>
                     </div>
+                    <span className="num text-[11px] text-faint">{short(w.walletAddress)}</span>
                   </button>
-                  <button className="rounded-[16px] p-3 text-mute transition hover:bg-signal-wash hover:text-signal-ink" title="Disconnect" onClick={() => void w.disconnectWallet()}>
+                  <button className="rounded-[16px] p-3 text-mute transition hover:bg-signal-wash hover:text-signal-ink" title="Disconnect wallet" onClick={() => void w.disconnectWallet()}>
                     <LogOut className="size-4" />
                   </button>
                 </div>
               ) : (
                 <button
-                  className="flex w-full items-center gap-3 rounded-[16px] p-2.5 text-left transition hover:bg-paper/60"
+                  className="mt-1 flex w-full items-center gap-3 rounded-[16px] p-2.5 text-left transition hover:bg-white/[0.04]"
                   onClick={() => {
                     setOpen(false);
                     void w.connectWallet().catch(() => {});
@@ -182,21 +171,23 @@ export function AccountMenu() {
                   </span>
                   <div>
                     <div className="text-[13.5px] font-medium">Connect a wallet</div>
-                    <div className="text-[11.5px] text-mute">{ROLE_META.wallet.hint}</div>
+                    <div className="text-[11.5px] text-mute">{WALLETS_HINT}</div>
                   </div>
                 </button>
               )}
+
               <div className="mt-2 border-t border-rule px-3 pt-3 pb-1.5">
                 <div className="leader text-[13px]">
-                  <span className="text-mute">Balance</span>
-                  {w.funded === false ? (
-                    <button className="flex items-center gap-1.5 text-[12.5px] font-medium text-signal-ink hover:underline" onClick={() => void w.ensureFunded()}>
-                      <Droplets className="size-3.5" /> Fund with friendbot
-                    </button>
-                  ) : (
-                    <span className="num text-ink">{w.xlm === null ? "…" : amount(w.xlm, XLM_SAC)}</span>
-                  )}
+                  <span className="text-mute">{label} balance</span>
+                  <span className="num text-ink">{w.funded === false ? "0 XLM" : w.xlm === null ? "…" : amount(w.xlm, XLM_SAC)}</span>
                 </div>
+                <a
+                  href={href("faucet")}
+                  onClick={() => setOpen(false)}
+                  className="mt-2.5 flex h-9 items-center justify-center gap-1.5 rounded-full bg-lime/12 text-[12.5px] font-medium text-lime ring-1 ring-lime/30 transition hover:bg-lime/20"
+                >
+                  <Droplets className="size-3.5" /> Get free test XLM
+                </a>
               </div>
             </motion.div>
           </>

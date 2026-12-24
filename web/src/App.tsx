@@ -9,6 +9,7 @@ import { href, useRoute } from "./lib/router";
 import { WalletProvider } from "./lib/wallet";
 import { Checkout } from "./pages/Checkout";
 import { Dashboard } from "./pages/Dashboard";
+import { Faucet } from "./pages/Faucet";
 import { Home } from "./pages/Home";
 import { Me } from "./pages/Me";
 import { Merchant } from "./pages/Merchant";
@@ -27,6 +28,8 @@ function Page({ parts }: { parts: string[] }) {
       return <Merchant />;
     case "me":
       return <Me />;
+    case "faucet":
+      return <Faucet />;
     case "pay":
       return arg && /^\d+$/.test(arg) ? (
         <Checkout key={arg} id={arg} />

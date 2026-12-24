@@ -38,7 +38,7 @@ export function Marquee() {
       <div className="mb-4 text-center text-[13px] text-mute">Pay from the wallet you already use. Charge in any Stellar token.</div>
       <div
         className="group/m relative overflow-hidden py-1 [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]"
-        aria-label="Works with Varial, xBull, Albedo, LOBSTR and Hana wallets, native XLM and any SEP-41 token"
+        aria-label="Works with Varial (formerly Freighter), xBull, Albedo, LOBSTR and Hana wallets, native XLM and any SEP-41 token"
       >
         <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-3 group-hover/m:[animation-play-state:paused] motion-reduce:animate-none">
           {/* Two copies so the loop is seamless; the second is hidden from screen readers. */}

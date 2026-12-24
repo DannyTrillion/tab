@@ -26,7 +26,7 @@ export function PlanCard({ plan, i = 0, footer }: { plan: Plan; i?: number; foot
       transition={{ delay: Math.min(i, 10) * 0.04, duration: 0.5, ease }}
       className="h-full"
     >
-      <div className={`glass group flex h-full flex-col rounded-[26px] transition duration-300 hover:-translate-y-1 ${plan.active ? "" : "opacity-60"}`}>
+      <div className={`tab-glass group flex h-full flex-col rounded-[26px] transition duration-300 hover:-translate-y-1 ${plan.active ? "" : "opacity-60"}`}>
         <a href={href(`pay/${plan.id}`)} className="relative z-10 flex flex-1 flex-col p-5 pb-4">
           <div className="flex items-start gap-3">
             <Mark seed={plan.merchant} size={40} />

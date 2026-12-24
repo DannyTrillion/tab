@@ -3,6 +3,7 @@ import { useId, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Droplets,
   LayoutGrid,
   ListChecks,
   Store,
@@ -12,34 +13,45 @@ import { EXPLORER, TAB_CONTRACT } from "../lib/config";
 import { short } from "../lib/format";
 import { useLive } from "../lib/live";
 import { href } from "../lib/router";
-import { useWallet, type Role } from "../lib/wallet";
+import { go } from "../lib/router";
+import { useWallet, type Side } from "../lib/wallet";
 import { Glass } from "./Glass";
-import { LiveDot } from "./kit";
+import { LiveDot, Mark } from "./kit";
 import { AccountMenu, Logo } from "./Shell";
 import { Onboarding, useTour } from "./onboarding/Onboarding";
 import { Mascot } from "./onboarding/Mascot";
 
 type Item = { path: string; label: string; icon: typeof LayoutGrid };
-const GROUPS: { title?: string; items: Item[] }[] = [
-  { items: [{ path: "home", label: "Dashboard", icon: LayoutGrid }] },
-  {
-    title: "Subscribe",
-    items: [
-      { path: "plans", label: "Plans", icon: Tags },
-      { path: "me", label: "My tabs", icon: ListChecks },
-    ],
-  },
-  {
-    title: "Sell",
-    items: [{ path: "merchant", label: "Merchant desk", icon: Store }],
-  },
-];
+type Group = { title?: string; items: Item[] };
+const TESTNET: Group = { title: "Testnet", items: [{ path: "faucet", label: "Faucet", icon: Droplets }] };
+/** The menu follows the side you're on. */
+const GROUPS: Record<Side, Group[]> = {
+  subscribe: [
+    { items: [{ path: "home", label: "Dashboard", icon: LayoutGrid }] },
+    {
+      title: "Subscribe",
+      items: [
+        { path: "plans", label: "Plans", icon: Tags },
+        { path: "me", label: "My tabs", icon: ListChecks },
+      ],
+    },
+    TESTNET,
+  ],
+  sell: [
+    { items: [{ path: "home", label: "Dashboard", icon: LayoutGrid }] },
+    { title: "Sell", items: [{ path: "merchant", label: "Merchant desk", icon: Store }] },
+    TESTNET,
+  ],
+};
+/** Pages that belong to one side; switching sides leaves them for the dashboard. */
+const SIDE_OF: Record<string, Side> = { plans: "subscribe", me: "subscribe", pay: "subscribe", merchant: "sell" };
 
 const TITLES: Record<string, string> = {
   home: "Dashboard",
   plans: "Plans",
   me: "My tabs",
   merchant: "Merchant desk",
+  faucet: "Faucet",
   pay: "Checkout",
 };
 
@@ -70,6 +82,7 @@ export function AppShell({
 }
 
 function Sidebar({ route }: { route: string }) {
+  const { side } = useWallet();
   return (
     <aside className="fixed inset-y-3 left-3 z-40 hidden w-[264px] lg:block">
       <Glass
@@ -79,12 +92,14 @@ function Sidebar({ route }: { route: string }) {
         className="flex h-full flex-col p-4"
       >
         <div className="relative z-10 flex h-full flex-col">
-          <div className="px-2 pt-2 pb-6">
+          <div className="px-2 pt-2 pb-5">
             <Logo />
           </div>
 
+          <SideSwitch route={route} className="mb-6" />
+
           <nav className="space-y-6">
-            {GROUPS.map((g, gi) => (
+            {GROUPS[side].map((g, gi) => (
               <div key={gi}>
                 {g.title && (
                   <div className="mb-1.5 px-3 text-[12px] text-faint">
@@ -128,12 +143,7 @@ function Sidebar({ route }: { route: string }) {
           </nav>
 
           <div className="mt-auto space-y-3">
-            <div>
-              <div className="mb-1.5 px-3 text-[12px] text-faint">
-                Acting as
-              </div>
-              <RoleSwitch />
-            </div>
+            <SignerCard />
             <Network />
             <div className="flex items-center justify-between">
               <a
@@ -151,28 +161,34 @@ function Sidebar({ route }: { route: string }) {
   );
 }
 
-export function RoleSwitch({ className = "" }: { className?: string }) {
+/**
+ * Subscribe or Sell. It changes the menu and the dashboard. Leaving a page that belongs to
+ * the other side goes to the dashboard. Several can be mounted at once (sidebar, top bar,
+ * dashboard on phones), so each gets its own layoutId: a shared one made page exits hang.
+ */
+export function SideSwitch({ route, className = "" }: { route: string; className?: string }) {
   const w = useWallet();
-  // Several switches can be mounted at once (sidebar, top bar, dashboard on phones).
-  // Each needs its own layoutId: a shared one made page exits wait forever.
-  const pill = `role-pill-${useId()}`;
-  const opts: [Role, string][] = [
-    ["customer", "Subscriber"],
-    ["merchant", "Merchant"],
-    ...(w.walletAddress ? ([["wallet", "Wallet"]] as [Role, string][]) : []),
+  const pill = `side-switch-${useId()}`;
+  const opts: [Side, string][] = [
+    ["subscribe", "Subscribe"],
+    ["sell", "Sell"],
   ];
+  const pick = (s: Side) => {
+    if (s === w.side) return;
+    w.setSide(s);
+    if (SIDE_OF[route] && SIDE_OF[route] !== s) go("home");
+  };
   return (
-    <div
-      data-tour="role"
-      className={`flex rounded-full bg-black/30 p-1 ring-1 ring-white/[0.07] ${className}`}
-    >
-      {opts.map(([r, label]) => {
-        const on = w.role === r;
+    <div data-tour="role" role="tablist" aria-label="Side" className={`flex rounded-full bg-black/30 p-1 ring-1 ring-white/[0.07] ${className}`}>
+      {opts.map(([s, label]) => {
+        const on = w.side === s;
         return (
           <button
-            key={r}
-            onClick={() => w.setRole(r)}
-            className={`relative flex-1 rounded-full px-3 py-1.5 text-[13px] transition ${on ? "text-ink" : "text-mute hover:text-ink"}`}
+            key={s}
+            role="tab"
+            aria-selected={on}
+            onClick={() => pick(s)}
+            className={`relative flex-1 rounded-full px-3 py-2 text-[13.5px] transition ${on ? "font-medium text-ink" : "text-mute hover:text-ink"}`}
           >
             {on && (
               <motion.span
@@ -185,6 +201,29 @@ export function RoleSwitch({ className = "" }: { className?: string }) {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** Who signs right now, in one line, so the side and the account never get mixed up. */
+function SignerCard() {
+  const w = useWallet();
+  const wallet = w.role === "wallet";
+  return (
+    <div className="rounded-[18px] bg-black/20 px-3.5 py-3 ring-1 ring-white/[0.06]">
+      <div className="text-[11.5px] text-faint">Signing as</div>
+      <div className="mt-1 flex items-center gap-2.5">
+        {w.address && <Mark seed={w.address} size={26} />}
+        <div className="min-w-0 leading-tight">
+          <div className="text-[13px] font-medium">{wallet ? "Your wallet" : w.side === "sell" ? "Demo merchant" : "Demo customer"}</div>
+          <div className="num truncate text-[11px] text-mute">{w.address ? short(w.address) : "…"}</div>
+        </div>
+      </div>
+      <p className="mt-2 text-[11.5px] leading-snug text-mute">
+        {wallet
+          ? "The same wallet signs on both sides."
+          : "Demo accounts: one subscribes, one sells. Connect a wallet from the account menu."}
+      </p>
     </div>
   );
 }
@@ -241,7 +280,7 @@ function TopBar({ route }: { route: string }) {
           <span className="lg:hidden">
             <TourButton compact />
           </span>
-          <RoleSwitch className="hidden sm:flex lg:hidden" />
+          <SideSwitch route={route} className="hidden sm:flex lg:hidden" />
           <div data-tour="account">
             <AccountMenu />
           </div>

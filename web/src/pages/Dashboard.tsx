@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { ArrowRight, Plus } from "lucide-react";
 import { Count, Countdown, Mark, Skeleton, Tube } from "../components/kit";
-import { RoleSwitch } from "../components/AppShell";
+import { SideSwitch } from "../components/AppShell";
 import { Account, Activity, EmptyNote, Head, Panel, PaymentsChart, PlanChip, TabRow, Tile, Tiles, ease, fmt, leftOn, useBook, useMyTabs, xlm } from "../components/app";
 import { useTx } from "../components/tx";
 import { tab, type Plan, type Subscription } from "../lib/chain";
@@ -16,14 +16,14 @@ type Row = { sub: Subscription; plan: Plan };
 
 export function Dashboard() {
   const w = useWallet();
-  const merchant = w.role === "merchant";
+  const merchant = w.side === "sell";
 
   return (
     <div>
-      <RoleSwitch className="mb-6 sm:hidden" />
+      <SideSwitch route="home" className="mb-6 sm:hidden" />
       {/* Fade in when the account changes. */}
       <motion.div
-        key={w.role + (w.address ?? "")}
+        key={w.side + (w.address ?? "")}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease }}

@@ -84,11 +84,6 @@ export function Merchant() {
         }
       />
 
-      {w.role === "customer" && (
-        <div className="rounded-[18px] bg-lime/[0.07] px-4 py-3 text-[13.5px] text-ink-2 ring-1 ring-lime/20">
-          You're acting as the demo <b className="text-ink">subscriber</b>. Switch to <b className="text-ink">Merchant</b> under Acting as, so plans and payments come from separate accounts.
-        </div>
-      )}
 
       <Tiles>
         <Tile label="Plans" hint={`${plans.filter((p) => p.active).length} taking subscribers`}>
