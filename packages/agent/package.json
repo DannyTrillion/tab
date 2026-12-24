@@ -1,0 +1,17 @@
+{
+  "name": "tab-agent",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Agent budgets with Tab: a paid API gated by an on-chain subscription, and an AI agent that pays for it under a hard cap.",
+  "main": "gate.mjs",
+  "scripts": {
+    "demo": "node demo.mjs",
+    "api": "node api.mjs",
+    "agent": "node agent.mjs",
+    "test": "node --test gate.test.mjs"
+  },
+  "dependencies": {
+    "tab-client": "workspace:*"
+  }
+}
