@@ -9,8 +9,12 @@ export const EXPLORER = "https://stellar.expert/explorer/testnet";
 /** Native XLM's Stellar Asset Contract on testnet. No trustline needed, so demo accounts just work. */
 export const XLM_SAC = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
+/** Test stablecoin issued by scripts/demo-token.sh (a classic asset behind its SAC, like USDC). */
+export const TUSD_SAC = "CCXZT7RK3JGMFBGIZWVQ5GCHXQHONOFTQQYMJSTEFSKGNQBJQ473HNXE";
+
 export const KNOWN_TOKENS: Record<string, { symbol: string; decimals: number }> = {
   [XLM_SAC]: { symbol: "XLM", decimals: 7 },
+  [TUSD_SAC]: { symbol: "TUSD", decimals: 7 },
 };
 
 export const PERIODS: { label: string; seconds: number }[] = [
@@ -26,10 +30,12 @@ export const PERIODS: { label: string; seconds: number }[] = [
  * Plans #1-#9 on the shared testnet contract were made by our own browser tests while
  * building Tab. They stay on chain (nothing can delete them) but are left out of the
  * public price list. Browser-test plans made later are named "E2E plan …" and skipped too.
- * A merchant always sees their own plans on the Merchant desk.
+ * Plans in other tokens are left out as well: the demo accounts only hold XLM, so their
+ * checkout would fail for a visitor. A merchant always sees their own plans on the Merchant desk.
  */
 const DEV_PLANS = TAB_CONTRACT === "CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7" ? 9 : 0;
-export const isListed = (p: { id: bigint; name: string }) => Number(p.id) > DEV_PLANS && !/^E2E plan \d+$/.test(p.name);
+export const isListed = (p: { id: bigint; name: string; token: string }) =>
+  Number(p.id) > DEV_PLANS && p.token === XLM_SAC && !/^E2E plan \d+$/.test(p.name);
 
 /** Public source repository. Set VITE_REPO_URL to point a fork at its own repo; links hide when empty. */
 export const REPO_URL: string = import.meta.env.VITE_REPO_URL ?? "https://github.com/DannyTrillion/tab";

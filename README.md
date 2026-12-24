@@ -87,6 +87,7 @@ The landing page has a **Try to overcharge it** section. It runs the contract's 
 ```sh
 cargo test                          # 15 contract unit tests
 ./scripts/setup.sh && pnpm demo     # the whole flow from the CLI, printing every tx link (~2.5 min)
+./scripts/demo-token.sh             # the same with a stablecoin (issues test TUSD, ~2.5 min)
 pnpm --filter web build && pnpm --filter web preview &
 APP_URL=http://localhost:4173 pnpm --filter web e2e   # browser end-to-end test against testnet
 
@@ -109,6 +110,19 @@ From `./scripts/demo.sh` against the deployed contract:
 | Customer cancels; allowance goes back to 0 | [`2ad02992…`](https://stellar.expert/explorer/testnet/tx/2ad029929b292d80a9255af2290c0ddc2a839ec135ef6d04572a5b07d40bd1c0) |
 | Collect after cancel | refused in simulation: `Error(Contract, #8)` NotActive |
 | Keeper collects a due period on its own | [`cdc43b23…`](https://stellar.expert/explorer/testnet/tx/cdc43b2320647859cecd0030819120e75adcf88b7fc2d601875761ec1fb2ead2) |
+
+**With a stablecoin.** `./scripts/demo-token.sh` issues a test dollar token, TUSD: a classic Stellar asset wrapped by its Stellar Asset Contract ([`CCXZT7RK…`](https://stellar.expert/explorer/testnet/contract/CCXZT7RK3JGMFBGIZWVQ5GCHXQHONOFTQQYMJSTEFSKGNQBJQ473HNXE)), which is how USDC and EURC work on Stellar. It then runs a capped plan priced in TUSD through the same deployed contract:
+
+| Step | Transaction |
+|---|---|
+| Merchant creates "Stable Pro" (2 TUSD / 60s) | [`7551cfc6…`](https://stellar.expert/explorer/testnet/tx/7551cfc625cf9bcb95531f9d89b9596939ab1df70cbfbf70e7cea17ca07bcc65) |
+| Customer subscribes, capped at 2 payments; period 1 charged | [`644b61d1…`](https://stellar.expert/explorer/testnet/tx/644b61d155911f34503876e238582bab94cb243ddbe15fea6b2ff1b5ecdfcf1b) |
+| Collect again right away | refused in simulation: `Error(Contract, #9)` NotDue |
+| Merchant collects period 2, the last under the cap | [`d3e9fb10…`](https://stellar.expert/explorer/testnet/tx/d3e9fb100282782b65b1ecd59049d2baba5951e807c02b29cd476bbb9028dd52) |
+| Third charge a period later | refused in simulation: `Error(Contract, #8)` NotActive (cap reached, tab `Completed`) |
+| Customer cancels another TUSD tab mid-way; TUSD allowance goes back to 0 | [`e5e95023…`](https://stellar.expert/explorer/testnet/tx/e5e95023a7063edc8e3cebfe06f367ce6c3b1f171fe1ffc845470cd3f54b142e) |
+
+The customer paid exactly 4.00 TUSD and the merchant received exactly 4.00 TUSD.
 
 ## Screenshots
 
@@ -144,14 +158,14 @@ Taken from the running app against testnet.
 | cancel | about 0.001 XLM |
 
 Before this change, the first call after deploy paid about 160 XLM in rent.
-- **Test data stays out of the way.** Plans #1 to #9 on the shared testnet contract, and any plan named `E2E plan …`, come from our own browser tests. They can't be deleted on chain, so the public Plans list leaves them out (`isListed` in `web/src/lib/config.ts`). A merchant still sees their own plans on the Merchant desk.
+- **Test data stays out of the way.** Plans #1 to #9 on the shared testnet contract, and any plan named `E2E plan …`, come from our own browser tests. They can't be deleted on chain, so the public Plans list leaves them out (`isListed` in `web/src/lib/config.ts`). Plans priced in other tokens, such as the TUSD demo plan, are also left out of that list, because the browser demo accounts only hold XLM. A merchant still sees their own plans on the Merchant desk.
 - **No back-billing by construction.** `next_due` always jumps to the first period boundary after "now", so a late collect can never stack up periods.
 
 ## Status: what's done and what isn't
 
 **Done and verified on testnet:**
 - The contract, with 15 unit tests.
-- The CLI end-to-end flow.
+- The CLI end-to-end flow, in native XLM and in a SAC-wrapped stablecoin.
 - The browser end-to-end flow with the demo accounts (publish, subscribe, see the tab, cancel), on desktop and mobile widths.
 - The merchant keeper.
 - The live event feed.
@@ -159,7 +173,7 @@ Before this change, the first call after deploy paid about 160 XLM in rent.
 **Not done or not verified:**
 - **Browser wallets.** Signing through Stellar Wallets Kit (Varial, xBull and others) is wired up but hasn't been tested end to end; automated tests use the demo keys. Wallets sign the same transactions, so it should work, but it's unconfirmed.
 - **Passkey smart accounts and sponsored fees.** Planned but not built. Tab only needs a standard token approval, so it should be compatible.
-- **Stablecoins.** Only native XLM has been used on testnet. Plans accept any SEP-41 token address, but USDC and EURC haven't been tested end to end.
+- **Circle's USDC and EURC specifically.** Verified with native XLM and with a SAC-wrapped test stablecoin (TUSD, above), which is the same token interface USDC and EURC use. Circle's own testnet tokens haven't been run through it.
 - **Plan subscriber lists.** The merchant dashboard scans recent subscriptions (up to 150). At scale, an indexer over the `subscribed` events would replace this.
 - **No audit.** Testnet only.
 
