@@ -11,7 +11,7 @@ Cards have subscriptions. On-chain, you either sign every payment yourself or ap
 | Contract (testnet) | [`CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7`](https://stellar.expert/explorer/testnet/contract/CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7) |
 | Network | Stellar testnet, Protocol 30 · soroban-sdk 30.0.0 · Stellar CLI 30.0.1 · JS SDK 17 |
 | Live app | [dannytrillion.github.io/tab](https://dannytrillion.github.io/tab/) (testnet), or run it locally with `pnpm install && pnpm dev` (see [How to run](#how-to-run)) |
-| Demo video | *optional, link here* |
+| Demo video | [youtu.be/Hp9j7rRyc1M](https://youtu.be/Hp9j7rRyc1M) (1:54, every on-chain step is a real testnet transaction) |
 
 ## Who it's for
 
@@ -41,6 +41,7 @@ packages/tab-client/  Typed TypeScript client, generated from the deployed contr
 packages/keeper/      Node service a merchant runs to collect due payments
 web/                  React 19 + Vite + Tailwind v4 app (no backend; reads the chain directly)
 web/e2e/flow.mjs      Browser end-to-end test that plays both sides against testnet
+web/e2e/video.mjs     Records the demo video from the real app (screenshots.mjs retakes the screenshots)
 scripts/              setup.sh, demo.sh (CLI end-to-end), deploy.sh (your own copy)
 ```
 

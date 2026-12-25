@@ -19,6 +19,7 @@ No environment variables or secrets are needed. Optional: `VITE_TAB_CONTRACT` an
 - `web/`: Vite + React 19 + Tailwind v4. `src/lib/chain.ts` is the only module that talks to the network.
   Landing page at `#/` (`src/pages/Home.tsx`, sections in `src/components/landing/`); the app under `#/app/...` (`src/components/AppShell.tsx`, shared app pieces in `src/components/app.tsx`). The public Plans list hides development test plans via `isListed` in `src/lib/config.ts`.
 - `web/e2e/flow.mjs`: Playwright browser test against testnet (needs `vite preview` or `pnpm dev` running).
+- `web/e2e/screenshots.mjs` (`pnpm --filter web shots`) retakes the README screenshots; `web/e2e/video.mjs` (`pnpm --filter web video`, needs ffmpeg) records the demo video. Both run real testnet transactions with the demo accounts.
 - `scripts/`: `setup.sh` (CLI identities), `demo.sh` (CLI end to end), `demo-token.sh` (the same with a test stablecoin), `deploy.sh` (own deployment).
 
 ## Build and test

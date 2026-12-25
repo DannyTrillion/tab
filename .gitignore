@@ -10,6 +10,7 @@ node_modules
 dist
 packages/tab-client/dist
 web/e2e/screenshots
+web/e2e/video
 *.log
 .DS_Store
 .env*
