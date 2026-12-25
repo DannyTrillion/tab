@@ -23,7 +23,7 @@ import { Mark, Tube } from "../kit";
  */
 
 const W = 540;
-const H = 620;
+const H = 654;
 const LOOP = 39.5;
 
 // ── the script ───────────────────────────────────────────────────────────────
@@ -177,10 +177,10 @@ const SETTLE: [number, number][] = [
   [0, 0], [1.0, 0], [1.9, 1], [8.3, 1], [8.8, 0], [11.0, 0], [11.7, 1], [25.1, 1], [25.6, 0], [30.25, 0], [30.9, 1], [34.6, 1], [35.1, 0], [39.5, 0],
 ];
 
-// ── the liquid scene (stage coordinates, 540 × 620) ──────────────────────────
+// ── the liquid scene (stage coordinates, 540 × 654) ──────────────────────────
 type Rect = { x: number; y: number; w: number; h: number; r: number };
 type Geo = { check: Rect; tab: Rect; chip: Rect; tube: Rect; btn: Rect; sell: Rect };
-const POOL = { x: 270, y: 250 };
+const POOL = { x: 270, y: 284 };
 const poolRect = (s = 1): Rect => ({ x: POOL.x - 60 * s, y: POOL.y - 60 * s, w: 120 * s, h: 120 * s, r: 60 * s });
 function mixRect(a: Rect, b: Rect, u: number): Rect {
   // Mid-way the shape pinches and rounds off, so it reads as liquid rather than a resize.
@@ -328,7 +328,7 @@ function scene(ctx: CanvasRenderingContext2D, K: number, t: number, g: Geo) {
   if (t >= T.morph1 && t < 11.8) {
     const M0 = T.morph1 + 0.5; // the card starts to melt
     const F0 = 10.0; // the next card starts to grow
-    const C = { x: W / 2, y: 260 };
+    const C = { x: W / 2, y: 294 };
     const to = { x: g.tab.x + g.tab.w / 2, y: g.tab.y + g.tab.h / 2 };
     if (t < M0) slab(g.check, 1);
     else gooRect(g.check, 1 - ease(seg(t, M0, M0 + 0.75)));
@@ -386,7 +386,7 @@ function scene(ctx: CanvasRenderingContext2D, K: number, t: number, g: Geo) {
 
   // ── Beat 6: the tab card and the merchant melt back into one blob; the New plan form grows out of it.
   if (t >= T.sell && t < T.sellIn + 0.6) {
-    const M = T.sell + 0.5, F = T.sellForm, C = { x: W / 2, y: 250 };
+    const M = T.sell + 0.5, F = T.sellForm, C = { x: W / 2, y: 284 };
     const to = { x: g.sell.x + g.sell.w / 2, y: g.sell.y + g.sell.h / 2 };
     if (t < M) {
       slab(g.tab, 1);
@@ -733,7 +733,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
   const caption = s.caption >= 0 ? CAPTIONS[s.caption] : null;
 
   return (
-    <div ref={stageRef} data-hero className={`relative aspect-[540/620] w-full select-none ${className}`}>
+    <div ref={stageRef} data-hero className={`relative aspect-[540/654] w-full select-none ${className}`}>
       <span className="sr-only">
         How Tab works: you choose the most a subscription can ever take, 72 XLM for Darkroom Pro. Your XLM stays in your wallet. The merchant collects 12 XLM once a month. An early charge is refused by the contract. After six payments it stops. Want to sell? Selling is just as simple: publish a plan with one signature, then collect each month.
       </span>
@@ -741,7 +741,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
       {/* The product: the app's own screens, at the app's sizes. */}
       <div aria-hidden className="pointer-events-none absolute top-0 left-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }}>
         {/* Caption */}
-        <div className="absolute inset-x-0 top-0 h-[52px]">
+        <div className="absolute inset-x-0 top-[14px] h-[72px]">
           <AnimatePresence mode="wait">
             {caption && (
               <motion.div
@@ -750,12 +750,12 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}
-                className="flex items-start gap-3"
+                className="flex items-start gap-3.5"
               >
-                <span className="num mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-lime/12 text-[12.5px] text-lime ring-1 ring-lime/30">{caption.n}</span>
+                <span className="num mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-lime/12 text-[14px] text-lime ring-1 ring-lime/30">{caption.n}</span>
                 <div>
-                  <div className="text-[16px] leading-snug font-medium tracking-[-0.01em] text-ink">{caption.title}</div>
-                  <div className="mt-0.5 text-[13px] text-mute">{caption.sub}</div>
+                  <div className="text-[22px] leading-[1.2] font-semibold tracking-[-0.02em] text-ink">{caption.title}</div>
+                  <div className="mt-1.5 text-[16.5px] leading-snug text-ink-2">{caption.sub}</div>
                 </div>
               </motion.div>
             )}
@@ -763,7 +763,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
         </div>
 
         {/* 1–2 · Checkout: "Your terms" */}
-        <Show on={s.checkout} duration={0.7} className="absolute inset-x-0 top-[66px]">
+        <Show on={s.checkout} duration={0.7} className="absolute inset-x-0 top-[100px]">
           <div ref={refs.check} className="hero-metal rounded-[32px]">
             <div className="relative z-10 p-6">
               {s.done ? (
@@ -841,7 +841,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
         </Show>
 
         {/* 3–5 · My tabs card, and the merchant it pays */}
-        <Show on={s.tab} duration={0.7} className="absolute inset-x-0 top-[66px]">
+        <Show on={s.tab} duration={0.7} className="absolute inset-x-0 top-[100px]">
           <div ref={refs.tab} className={`hero-metal rounded-[28px] transition-opacity duration-500 ${s.completed ? "opacity-70" : ""}`}>
             <div className="relative z-10 p-6">
               <div className="flex items-start gap-3">
@@ -892,7 +892,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
         </Show>
 
         {/* 6 · The Merchant desk's New plan form */}
-        <Show on={s.sell} duration={0.7} className="absolute inset-x-0 top-[66px]">
+        <Show on={s.sell} duration={0.7} className="absolute inset-x-0 top-[100px]">
           <div ref={refs.sell} className="hero-metal rounded-[30px]">
             <div className="relative z-10 p-6">
               <h2 className="mb-4 text-[16px] font-semibold tracking-[-0.01em]">New plan</h2>
@@ -958,7 +958,7 @@ export function HeroLiquid({ className = "" }: { className?: string }) {
         </div>
 
         {/* The close */}
-        <Show on={s.headline} className="absolute inset-x-0 top-[350px] text-center" duration={0.5}>
+        <Show on={s.headline} className="absolute inset-x-0 top-[384px] text-center" duration={0.5}>
           <h3 className="display mx-auto max-w-[440px] text-[44px]">
             Approve 72 XLM.
             <br />
