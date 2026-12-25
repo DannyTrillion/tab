@@ -6,7 +6,7 @@
 
 https://youtu.be/Hp9j7rRyc1M
 
-📜 **Contract (testnet):** [`CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7`](https://stellar.expert/explorer/testnet/contract/CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7)
+📜 **Contract (testnet):** CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7 · [view on stellar.expert](https://stellar.expert/explorer/testnet/contract/CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7)
 
 ---
 
@@ -98,12 +98,12 @@ We ran it end to end on testnet with fresh keys. The agent subscribed with a bud
 
 | Step | Transaction |
 |---|---|
-| Merchant creates "Demo Pro" (5 XLM / 60s) | [`3e3e4508…`](https://stellar.expert/explorer/testnet/tx/3e3e45089b2779859f6e2939fe04b6ce4db83fb9e4bc8ebb8e1b233ade099834) |
-| Customer subscribes, capped at 3; period 1 charged | [`8e2c2603…`](https://stellar.expert/explorer/testnet/tx/8e2c2603434cd80d0471dd3f59de4d41dbf4470040e3a41a246ace41e77ccf43) |
+| Merchant creates "Demo Pro" (5 XLM / 60s) | [3e3e4508…](https://stellar.expert/explorer/testnet/tx/3e3e45089b2779859f6e2939fe04b6ce4db83fb9e4bc8ebb8e1b233ade099834) |
+| Customer subscribes, capped at 3; period 1 charged | [8e2c2603…](https://stellar.expert/explorer/testnet/tx/8e2c2603434cd80d0471dd3f59de4d41dbf4470040e3a41a246ace41e77ccf43) |
 | Collect again right away | refused: `Error(Contract, #9)` NotDue |
-| Merchant collects period 2 after 60s | [`e74087fa…`](https://stellar.expert/explorer/testnet/tx/e74087fa79afb27e12dcd76b9182d51f0395e95176d96b35b3fb1a75d86bf87c) |
-| Customer cancels; allowance drops to 0 | [`2ad02992…`](https://stellar.expert/explorer/testnet/tx/2ad029929b292d80a9255af2290c0ddc2a839ec135ef6d04572a5b07d40bd1c0) |
-| Subscribe from a real browser wallet (Albedo) | [`77a41462…`](https://stellar.expert/explorer/testnet/tx/77a414626a7a04c5350232abe958836060391dc7f290b907edde4c0ca39dc017) |
+| Merchant collects period 2 after 60s | [e74087fa…](https://stellar.expert/explorer/testnet/tx/e74087fa79afb27e12dcd76b9182d51f0395e95176d96b35b3fb1a75d86bf87c) |
+| Customer cancels; allowance drops to 0 | [2ad02992…](https://stellar.expert/explorer/testnet/tx/2ad029929b292d80a9255af2290c0ddc2a839ec135ef6d04572a5b07d40bd1c0) |
+| Subscribe from a real browser wallet (Albedo) | [77a41462…](https://stellar.expert/explorer/testnet/tx/77a414626a7a04c5350232abe958836060391dc7f290b907edde4c0ca39dc017) |
 
 It works with stablecoins too. `scripts/demo-token.sh` issues a test dollar, TUSD, wrapped by its Stellar Asset Contract (the same interface USDC and EURC use), then runs a capped plan through the same deployed contract. The customer paid exactly 4.00 TUSD, the merchant got exactly 4.00 TUSD, and the third charge was refused.
 
