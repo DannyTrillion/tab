@@ -61,6 +61,20 @@ Merchants integrate with one checkout link (`#/app/pay/<plan>`) or the generated
 - Rent handled deliberately: storage is bumped to 30 days only under a 15-day threshold, so no user call pays the ~160 XLM one-off rent we measured before that fix.
 - `AGENTS.md` and the README explain how to build, test and deploy your own copy (`scripts/deploy.sh`).
 
+## Tech stack
+
+- **Contract:** Rust, soroban-sdk 30, `#![no_std]`, on Stellar testnet (Protocol 30)
+- **Client:** TypeScript bindings generated with `stellar contract bindings typescript`, `@stellar/stellar-sdk` 17
+- **Web app:** React 19, Vite, Tailwind v4, Motion, WebGL; Stellar Wallets Kit for real wallets
+- **Ops:** Node keeper, Playwright end-to-end test, GitHub Actions CI and Pages
+
+## Hackathon requirements
+
+- **Public repo:** https://github.com/DannyTrillion/tab (MIT)
+- **Runs on Stellar testnet:** contract `CCHFTIUH65UGYF63K7G4ZME7NAX7HREZCRWEYNAZUMJOIPILVHHGQJU7`; every step of `pnpm demo` prints a stellar.expert transaction link
+- **Run instructions:** `pnpm install && pnpm dev` (no keys or env vars), or the live app at https://dannytrillion.github.io/tab/
+- **Demo video:** https://youtu.be/Hp9j7rRyc1M
+
 ## What's next
 
 Passkey smart accounts with sponsored fees, so a customer subscribes with Face ID. An event indexer for merchants with thousands of subscribers. Mainnet after an audit.
